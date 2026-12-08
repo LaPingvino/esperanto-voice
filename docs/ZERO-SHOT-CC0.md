@@ -21,7 +21,9 @@ Scherping Larsson, TEJO Roterdamo volunteers, J. D. Zero reading *Oz*, and
 | metric | human band | what it catches |
 |---|---:|---|
 | Pitch swing (`F0 90–10`) | `10.3 – 16.2 st` | flat / emotionless delivery (`< 8 st`) |
+| Pitch smoothness (`\|dF0\|`, 10ms) | `0.09 – 0.16 st/10ms` | espeak-like high-frequency micro-wiggles (`> 0.19`) |
 | Speech tempo | `3.5 – 6.0 syll/s` | rushed, hard-to-parse TTS (`> 6.5 syll/s`) |
+| Syllable rhythm (`nPVI`) | `34.7 – 42.3` | stress-timed English rhythm (`~55–70`) vs. syllable-timed Esperanto |
 | Clarity (`Clr dB`, HPSS) | `> -1.0 dB` (clean `+1.5 – +5.3`) | hazy / metallic retraining artifacts |
 | EO-ASR confidence | `≥ 0.975` | slurred or foreign-prosody output |
 | Alveolar `r` (`r/ɾ : ɹ/ɚ`) | `119 : 1` (99.2% alveolar) | English `ɹ` bleed |
@@ -53,11 +55,43 @@ ln -s pl_PL-darkman-medium.onnx pl_PL-darkman-eo.onnx
 python tools/scorecard.py --fonetiko piper:pl_PL-darkman-eo.onnx
 ```
 
+## Practical inference notes & retraining findings
+
+* **Syllable-timed rhythm out of the box:** All 6 CC0 Slavic/`rdh` voices land
+  dead-center inside fluent human Esperanto's syllable-beat `nPVI` (`35.1–39.0`
+  vs. human `34.7–42.3`), and Polish voices match Esperanto's flat 5-vowel
+  duration balance (`str/unstr = 1.06–1.09×` vs. human Oz `1.10×`, vowel CV
+  `0.05–0.09`).
+* **Lower `noise_scale` reduces pitch wiggles:** On `pl_PL-darkman`, dropping
+  `noise_scale` from `0.65 → 0.35 / 0.20` (with `noise_w = 0.80`) improves
+  harmonic clarity (`-0.94 → -0.08 dB`), lowers PER (`10.1% → 8.8%`), and
+  smooths frame-level pitch wiggles (`make_eo_config.py` now defaults to
+  `noise_scale=0.35, noise_w=0.80`).
+* **1-word short-utterance quirk:** Isolated 1-word inputs (e.g. `"Unu."`,
+  `"Du."`, even native Polish `"Tu."`, `"Ludu."`) trigger VITS's short-sequence
+  edge case, producing fronted/short `[ʉ/ɯ/y]` vowels or glitches (`pl_PL-mc_speech`
+  holds pure back-rounded `[u]` best). Full sentences render cleanly; dialogue
+  pipelines should pad-and-trim ultra-short 1-word lines.
+* **Why standard VITS retraining degraded — and how to avoid it (PAS-VITS):**
+  Standard cross-speaker VITS fine-tuning feeds speaker B (e.g. Oz) through
+  speaker A's (`darkman`) frozen `enc_q`, producing out-of-distribution latents
+  (`kl = 17.1`) that scramble internal MAS alignment (`dp`-only crashed
+  `3.1% → 20.2%` CER; `enc_p+flow+dp` crashed `3.4% → 25.7%` CER). Replacing
+  `enc_q` + MAS with speaker-independent `wav2vec2-lv-60-espeak-cv-ft` forced
+  alignment (`dp` stayed at `2.7%` CER, `+0.45 dB` clarity) and training `enc_p`
+  along `darkman`'s self-calibrated generative pitch axis
+  `d_cov = Cov(m_p, F0) / Var(F0)` while locking the 191-D orthogonal subspace
+  eliminated the degradation hole completely (`2.4%–2.8%` CER, `33:0` alveolar
+  `r`, and `|dF0|` controllable down to `0.166 st/10ms`). For small datasets,
+  however, untouched studio weights with tuned `noise_scale` remain hard to beat
+  overall — leaving future training for larger, studio-clean expressive Esperanto
+  corpora.
+
 ## Remaining gap
 
-These voices nail intelligibility, clarity, alveolar `r`, and phonemic accuracy,
-and work immediately with stock Piper — their remaining weakness is **sentence
-intonation / acting vigor** (`F0 90–10` around `5–8.4 st` vs. `10–16 st` in
-natural human Esperanto, giving an "amateur actor" read in dialogue). Starting
-any future intonation polish from these `1.9%–3.1%` CER CC0 bases is far closer
-to the finish line than starting from English (`45.5%` CER).
+These voices nail intelligibility, clarity, alveolar `r`, syllable-timed rhythm,
+and phonemic accuracy, and work immediately with stock Piper — their remaining
+weakness is **sentence intonation / acting vigor** (`F0 90–10` around `5–8.6 st`
+vs. `10–16 st` in natural human Esperanto, giving an "amateur actor" read in
+dialogue). Starting any future intonation polish from these `1.9%–3.1%` CER CC0
+bases is far closer to the finish line than starting from English (`45.5%` CER).

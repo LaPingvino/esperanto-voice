@@ -44,10 +44,11 @@ def main():
     ap.add_argument("dst_json", help="output Esperanto .onnx.json")
     ap.add_argument("--lang", choices=sorted(PRESETS),
                     help="source language preset (auto-detected if omitted)")
-    ap.add_argument("--noise-scale", type=float, default=0.65)
+    ap.add_argument("--noise-scale", type=float, default=0.35,
+                    help="default 0.35 reduces frame-level pitch wiggles and improves harmonic clarity")
     ap.add_argument("--length-scale", type=float, default=1.12,
                     help="default 1.12 brings most voices into the 4.5–5.8 syll/s human band")
-    ap.add_argument("--noise-w", type=float, default=0.85)
+    ap.add_argument("--noise-w", type=float, default=0.80)
     args = ap.parse_args()
 
     with open(args.src_json, encoding="utf-8") as f:

@@ -30,7 +30,7 @@ go a long way.
 |---|---|
 | `tools/prepare_librivox.py` | Cut a LibriVox audiobook + Gutenberg text into sentence clips (CTC segmentation with an Esperanto wav2vec2 model). Unread text, like exercise questions, is dropped by confidence. |
 | `tools/evaltest.py` | Regression harness: synthesize the test sentences, transcribe with Esperanto ASR, report per-case character error rate (CER) as PASS/FAIL. |
-| `tools/scorecard.py` | 7-axis scorecard calibrated against 5 fluent human speakers: CER, PER, ASR confidence, alveolar `r` purity, clarity (anti-haze), vigor (`F0 90–10`), tempo (`syll/s`), plus optional FONETIKO & Dutch-ear `h`/`ĥ` probes. |
+| `tools/scorecard.py` | 9-axis scorecard calibrated against 5 fluent human speakers: CER, PER, ASR confidence, alveolar `r` purity, clarity (anti-haze), vigor (`F0 90–10`), smoothness (`|dF0|`), tempo (`syll/s`), syllable rhythm (`nPVI`), plus optional FONETIKO & Dutch-ear `h`/`ĥ` probes. |
 | `tools/make_eo_config.py` | Turn a CC0 European Piper `.onnx.json` (Polish, Czech, Romanian, Hungarian) into a zero-training stock-Piper Esperanto voice via IPA symbol aliases and `iʲ` glide removal. |
 | `tools/experiment.py` | One iteration as one command: subset → fine-tune from the CC BY base → export ONNX → test → one row in `results.tsv`. |
 | `tools/select_coverage.py` | Pick the N minutes of clips that cover the most phonemes and phoneme pairs (text only). 5 min this way covers 438/481 units vs 344 for "the first 5 minutes". |
@@ -69,7 +69,7 @@ to pass, and listening decides between voices that pass it.
 | **CC0 Polish `pl_PL-mc_speech-medium` + `make_eo_config.py` (zero training)** | **2.7%** | **8.2%** | **16/16** |
 | **CC0 Polish `pl_PL-gosia-medium` + `make_eo_config.py` (zero training)** | **1.9%** | **8.4%** | **16/16** |
 
-See [docs/ZERO-SHOT-CC0.md](docs/ZERO-SHOT-CC0.md) for the full 7-axis benchmark
+See [docs/ZERO-SHOT-CC0.md](docs/ZERO-SHOT-CC0.md) for the full 9-axis benchmark
 and the 5-human Esperanto calibration band.
 
 Typical espeak failures: *Esperanto* heard as "espemanco", *ĵaŭde* as
