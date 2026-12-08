@@ -1,0 +1,11 @@
+piper-tts>=1.5
+torch
+torchaudio
+onnx
+onnxruntime
+transformers
+librosa
+soundfile
+numpy
+lightning
+pysilero-vad
