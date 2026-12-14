@@ -31,7 +31,7 @@ go a long way.
 | `tools/prepare_librivox.py` | Cut a LibriVox audiobook + Gutenberg text into sentence clips (CTC segmentation with an Esperanto wav2vec2 model). Unread text, like exercise questions, is dropped by confidence. |
 | `tools/evaltest.py` | Regression harness: synthesize the test sentences, transcribe with Esperanto ASR, report per-case character error rate (CER) as PASS/FAIL. |
 | `tools/scorecard.py` | 9-axis scorecard calibrated against 5 fluent human speakers: CER, PER, ASR confidence, alveolar `r` purity, clarity (anti-haze), vigor (`F0 90–10`), smoothness (`|dF0|`), tempo (`syll/s`), syllable rhythm (`nPVI`), plus optional FONETIKO & Dutch-ear `h`/`ĥ` probes. |
-| `cmd/eovoice/` | Consolidated zero-dependency Go CLI (`adapt`, `clone`, `score`, `menu`, `batch`, `phonemes`, `sweep-tau`, `distill`): active-IPA adaptation with multi-ID diacritics + license guard, MIT OpenVoice V2 reference-voice cloning / worst-fit rescue, parallel worker pools, and pure-Go WAV menu stitching. |
+| `cmd/eovoice/` | Consolidated zero-dependency Go CLI (`adapt`, `clone`, `score`, `menu`, `batch`, `phonemes`, `sweep-tau`, `distill`, `sing`): active-IPA adaptation with multi-ID diacritics + license guard, MIT OpenVoice V2 reference-voice cloning / worst-fit rescue, parallel worker pools, and pure-Go WAV menu stitching. |
 | `tools/vc_worker.py` | Persistent JSONL worker for `eovoice` wrapping Piper TTS, MIT OpenVoice V2 `ToneColorConverter`, and the 9-axis Wav2Vec2 scorecard. |
 | `tools/make_eo_config.py` | Turn a freely licensed European Piper `.onnx.json` (`pl`, `cs`, `sl`, `de`, `nl`, `ca`, `uk`, `ro`, `hu`, `bg`, `es`) into a zero-training stock-Piper Esperanto voice via active-IPA symbol aliases and multi-ID diacritic expansions. |
 | `tools/experiment.py` | One iteration as one command: subset → fine-tune from the CC BY base → export ONNX → test → one row in `results.tsv`. |
@@ -45,6 +45,7 @@ go a long way.
 | `docs/EOVOICE-HANDOFF.md` | Architecture, active-IPA & MIT OpenVoice V2 rescue benchmarks, quick-start commands, and full-Go roadmap for Muĉjo. |
 | `docs/SOURCES.md` | Every data source, model and license used or considered. |
 | `docs/ZERO-SHOT-CC0.md` | Zero-training CC0 Slavic / `rdh` Piper voice benchmarks, 5-human Esperanto calibration band, Phase-2 per-voice optima, and reproduction recipe. |
+| `docs/SINGING.md` | `eovoice sing`: Piper voices sing a syllable/note/beats score (built-in La Espero) via per-syllable synth + F0-measured pitch shift + WSOLA time-stretch + vibrato + synthesized chord backing. No singing model, no retraining. |
 | `docs/SCREEN-READERS.md` | Copy-paste setup for Linux `speech-dispatcher`/Orca, Windows NVDA, Home Assistant, voice selection guide, and upstream `piper-voices` packaging checklist. |
 | `docs/WORKING-WITH-AN-LLM.md` | How this project used a coding agent effectively — lessons for similar work. |
 

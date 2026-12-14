@@ -90,6 +90,13 @@ Usage:
       Route to the teacher closest in F0 to the target, clone eval corpus
       at tau grid (default 0.15,0.25,0.35), rank by CER/clarity.
 
+  eovoice sing   [flags] -voice <voice.onnx> -out <out.wav>
+      Sing a score (default: La Espero, first stanza) with a Piper voice:
+      per-syllable synth, F0-measured pitch shift to the written note,
+      WSOLA time-stretch to the written rhythm, vibrato, chord backing.
+      -score file for your own syllable/note/beats score; -transpose to
+      fit the melody to the voice. See docs/SINGING.md.
+
   eovoice distill [flags]
       Validate/split a gated clone dataset for Piper/PAS-VITS training and
       write a command plan (-exec to actually run the trainer).
@@ -122,6 +129,8 @@ func main() {
 		err = cmdPhonemes(args)
 	case "sweep-tau":
 		err = cmdSweepTau(args)
+	case "sing":
+		err = cmdSing(args)
 	case "distill":
 		err = cmdDistill(args)
 	case "-h", "--help", "help":
