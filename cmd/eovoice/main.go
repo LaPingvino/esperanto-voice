@@ -76,6 +76,9 @@ Usage:
   eovoice batch  [flags] <manifest.json>
       Run a declarative multi-voice campaign (adapt + clone + score + leaderboard + menu.wav).
 
+  eovoice synth [flags] -voice <voice.onnx> -out <out.wav> <text>
+      Native Piper synthesis via vendored ORT wrapper (no Python).
+
   eovoice phonemes [flags] <text>
       Go Piper front-end: phonemize (espeak-ng CLI, approximate) or encode
       -phonemes exactly to Piper ids using a voice config. JSON output.
@@ -110,6 +113,8 @@ func main() {
 		err = cmdMenu(args)
 	case "batch":
 		err = cmdBatch(args)
+	case "synth":
+		err = cmdSynth(args)
 	case "phonemes":
 		err = cmdPhonemes(args)
 	case "sweep-tau":
@@ -182,8 +187,11 @@ func cmdClone(args []string) error {
 	limit := fs.Int("limit", 0, "max lines to synthesize (0 = all)")
 	skipScore := fs.Bool("skip-score", false, "skip Wav2Vec2 scoring (faster raw synth)")
 	force := fs.Bool("force", false, "re-synthesize even if WAV already exists")
-	workers := fs.Int("workers", 3, "parallel Python workers")
-	threads := fs.Int("threads", 4, "CPU threads per worker")
+	workers := fs.Int("workers", 3, "parallel workers (Python pool or native lines)")
+	threads := fs.Int("threads", 4, "CPU threads per worker/session")
+	native := fs.Bool("native", false, "native ORT clone (no Python/torch; no ASR gate, score later)")
+	ovDir := fs.String("openvoice-onnx", "", "dir with ref_enc.onnx + vc.onnx (native; env EOVOICE_OPENVOICE_ONNX)")
+	ortLib := fs.String("ort-lib", "", "libonnxruntime path (native; searched if empty)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -202,13 +210,7 @@ func cmdClone(args []string) error {
 		pSpkPtr = targetSpk
 	}
 
-	pool, err := NewWorkerPool(defaultWorkerConfig(*workers, *threads))
-	if err != nil {
-		return err
-	}
-	defer pool.Close()
-
-	sum, err := RunClone(pool, CloneOptions{
+	cloneOpts := CloneOptions{
 		Name:            *name,
 		License:         *lic,
 		TeacherOnnx:     *teacher,
@@ -226,9 +228,33 @@ func cmdClone(args []string) error {
 		Limit:           *limit,
 		SkipScore:       *skipScore,
 		Force:           *force,
-	})
-	if err != nil {
-		return err
+		Native:          *native,
+		OpenVoiceDir:    *ovDir,
+		ORTLib:          *ortLib,
+		Workers:         *workers,
+	}
+	var sum CloneSummary
+	if *native {
+		engine, err := OpenNativeEngine(*ortLib, *threads)
+		if err != nil {
+			return err
+		}
+		defer engine.Close()
+		fmt.Printf("native clone: onnxruntime %s (%s), no ASR gate\n", engine.ort.Version, engine.ort.LibPath)
+		sum, err = RunCloneNative(engine, cloneOpts)
+		if err != nil {
+			return err
+		}
+	} else {
+		pool, err := NewWorkerPool(defaultWorkerConfig(*workers, *threads))
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		sum, err = RunClone(pool, cloneOpts)
+		if err != nil {
+			return err
+		}
 	}
 	fmt.Printf("\n[%s] teacher=%s -> target=%s (tau=%.2f)\n", sum.Name, sum.Teacher, sum.Target, sum.Tau)
 	fmt.Printf("  CER=%.1f%%  PER=%.1f%%  passed=%d/%d  F0=%.2fst  |dF0|=%.3f  spd=%.2f  clr=%+.2fdB  r=%d:%d  dur=%.1fs\n",
@@ -460,4 +486,38 @@ func cmdDistill(args []string) error {
 		TrainCmd: *trainCmd, Exec: *execTrain,
 	})
 	return err
+}
+
+func cmdSynth(args []string) error {
+	fs := flag.NewFlagSet("synth", flag.ExitOnError)
+	voice := fs.String("voice", "", "Piper voice .onnx")
+	out := fs.String("out", "", "output .wav")
+	spk := fs.Int("speaker-id", -1, "optional speaker_id")
+	ortLib := fs.String("ort-lib", "", "libonnxruntime path (searched if empty)")
+	threads := fs.Int("threads", 4, "intra-op threads")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *voice == "" || *out == "" || fs.NArg() == 0 {
+		return fmt.Errorf("usage: eovoice synth -voice <voice.onnx> -out <out.wav> <text>")
+	}
+	engine, err := OpenNativeEngine(*ortLib, *threads)
+	if err != nil {
+		return err
+	}
+	defer engine.Close()
+	var spkPtr *int
+	if *spk >= 0 {
+		spkPtr = spk
+	}
+	w, err := engine.SynthPiper(*voice, strings.Join(fs.Args(), " "), spkPtr)
+	if err != nil {
+		return err
+	}
+	w.Samples = fadeNormalize(w.Samples, w.SampleRate)
+	if err := WriteWAV(*out, w); err != nil {
+		return err
+	}
+	fmt.Printf("wrote %s (%.2fs @ %d Hz, onnxruntime %s)\n", *out, w.Duration(), w.SampleRate, engine.ort.Version)
+	return nil
 }

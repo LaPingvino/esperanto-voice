@@ -10,15 +10,14 @@ import (
 
 // Go Piper front-end (roadmap 2): config loading, vowel-cluster merging and
 // phoneme->id encoding are byte-exact ports of piper's phonemize_espeak /
-// phoneme_ids logic. The remaining neural leg is a single ONNX session
-// (input ids + scales -> audio); until onnxruntime_go is vendored, the
-// `phonemes` subcommand exposes this front-end for verification against the
-// Python stack.
+// phoneme_ids logic. The neural leg is a single ONNX session (input ids +
+// scales -> audio) run by the vendored ORT wrapper (ort.go, piper_native.go);
+// the `phonemes` subcommand exposes this front-end for verification.
 //
-// Phonemization itself: Piper uses libespeak-ng via its espeakbridge, which
-// keeps punctuation, stress and ʲ. The espeak-ng CLI (--ipa) drops
-// punctuation and ʲ, so EspeakCLIPhonemize is an approximation for smoke
-// tests; EncodePhonemes on bridge-produced phonemes is exact.
+// Phonemization itself: Piper uses libespeak-ng via its espeakbridge.
+// EspeakCLIPhonemize approximates it with the espeak-ng CLI plus
+// punctuation/ʲ/tie-bar post-processing; EncodePhonemes on
+// bridge-produced phonemes is exact.
 
 // PiperConfig is the subset of a Piper .onnx.json the Go runner needs.
 type PiperConfig struct {
@@ -219,24 +218,74 @@ func SplitPhonemeString(s string) []string {
 	return out
 }
 
-// EspeakCLIPhonemize phonemizes via the espeak-ng CLI. Approximate vs
-// Piper's libespeak bridge: CLI --ipa drops punctuation and ʲ and joins
-// stress marks to the following vowel (which the codepoint split undoes).
-// Word boundaries become " " phonemes. Prefer bridge phonemes for
-// production; this exists so the Go front-end is testable anywhere.
+// EspeakCLIPhonemize phonemizes via the espeak-ng CLI, post-processed
+// toward Piper's libespeak bridge output (verified against
+// piper_tts EspeakPhonemizer for eo 2026-12-14):
+//   - CLI --ipa drops punctuation: the text is split at ,.!?;: and the
+//     punctuation phoneme (plus a following space, bridge-style) is
+//     reinserted between clauses.
+//   - CLI emits tie bars (t‍ʃ with U+200D): stripped, bridge has t ʃ.
+//   - CLI drops ʲ: reinserted after i before a vowel (kiel -> k i ʲ e l),
+//     which MergeClusters then folds into the iʲ cluster where present.
+//
+// Remaining known gap: r vs ɾ (same id in eo configs). Word boundaries
+// become " " phonemes; stress marks split as own phonemes.
 func EspeakCLIPhonemize(voice, text string) ([]string, error) {
 	if voice == "" {
 		voice = "eo"
 	}
-	cmd := exec.Command("espeak-ng", "-v", voice, "--ipa=3", "-q", text)
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("espeak-ng: %w", err)
+	// Split into clause/punctuation segments, keeping punctuation.
+	type segment struct {
+		text  string
+		punct string
 	}
-	// CLI emits one clause per line; join clauses with a space phoneme.
-	lines := strings.Fields(strings.ReplaceAll(string(out), "\n", " "))
-	joined := strings.Join(lines, " ")
-	return SplitPhonemeString(joined), nil
+	var segs []segment
+	start := 0
+	runes := []rune(text)
+	for i, r := range runes {
+		if strings.ContainsRune(",.!?;:", r) {
+			segs = append(segs, segment{string(runes[start:i]), string(r)})
+			start = i + 1
+		}
+	}
+	if start < len(runes) {
+		segs = append(segs, segment{string(runes[start:]), ""})
+	}
+	var phones []string
+	for si, seg := range segs {
+		clause := strings.TrimSpace(seg.text)
+		if clause != "" {
+			cmd := exec.Command("espeak-ng", "-v", voice, "--ipa=3", "-q", clause)
+			out, err := cmd.Output()
+			if err != nil {
+				return nil, fmt.Errorf("espeak-ng: %w", err)
+			}
+			lines := strings.Fields(strings.ReplaceAll(string(out), "\n", " "))
+			joined := strings.ReplaceAll(strings.Join(lines, " "), "\u200d", "")
+			if len(phones) > 0 && phones[len(phones)-1] != " " {
+				phones = append(phones, " ")
+			}
+			phones = append(phones, SplitPhonemeString(joined)...)
+		}
+		if seg.punct != "" {
+			phones = append(phones, seg.punct)
+			// Bridge style: space after clause punctuation except at end.
+			if si < len(segs)-1 {
+				phones = append(phones, " ")
+			}
+		}
+	}
+	// Reinsert ʲ after i before a vowel (bridge phonemization).
+	vowels := map[string]bool{"a": true, "e": true, "i": true, "o": true, "u": true,
+		"ɑ": true, "ɛ": true, "ɪ": true, "ɔ": true, "ʊ": true, "ə": true, "y": true, "ø": true}
+	out := make([]string, 0, len(phones)+4)
+	for i, p := range phones {
+		out = append(out, p)
+		if p == "i" && i+1 < len(phones) && vowels[phones[i+1]] {
+			out = append(out, "ʲ")
+		}
+	}
+	return out, nil
 }
 
 // PiperONNXInputs is the exact tensor set a Piper VITS .onnx session takes

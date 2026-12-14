@@ -80,11 +80,26 @@ go build -o ../tts-work/bin/eovoice ./cmd/eovoice
 (`cmd/eovoice/dsp.go` FFT/spectrogram/log-mel/F0, `cmd/eovoice/phonemes.go`
 exact Piper cluster-merge + id encoding + ONNX input tensors, verified
 against Python piper ids for eo-gosia; `eovoice phonemes` CLI;
-`tools/export_openvoice_onnx.py`). Remaining for true full-Go: vendor
-`onnxruntime_go` (tensor signature below is verified; Go side builds the
-tensors in `cmd/eovoice/openvoice_onnx.go`), and
-replace the espeak-ng CLI phonemizer approximation (drops punctuation/ʲ)
-with libespeak-ng bridge phonemes. `sweep-tau`/`distill -exec` likewise
+`tools/export_openvoice_onnx.py`). **Native ORT clone landed 2026-12-14 (Muĉjo):** vendored ORT C API
+header (`internal/ort/`, MIT, comments stripped) + dlopen cgo wrapper
+(`cmd/eovoice/ort*.go`, no external Go module, no link-time dep;
+`CGO_ENABLED=0` builds stub with a clear error), native Piper synth
+(`eovoice synth`, espeak-CLI phonemizer now reinserting
+punctuation/ʲ and stripping tie bars — eo phoneme ids match the
+libespeak bridge), Go sinc resample + librosa-style trim/split +
+embedding chunking (`dsp_native.go`), and `eovoice clone -native
+-openvoice-onnx <dir>` running teacher synth -> ref_enc SE -> vc.onnx
+conversion in-process (parallel lines, identity resume with
+engine-tagged fingerprint, `.f32` SE cache). Verified on Muĉjo's VM:
+ORT 1.32 from the Piper venv, eo-gosia synth 5.98s vs Python Piper
+6.01s same text, `go test ./...` green incl. native Piper E2E.
+Not yet verified there: vc/ref_enc conversion end-to-end — copy
+`vc.onnx` (128MB) + `ref_enc.onnx` (3.26MB) from the training
+machine and run `EOVOICE_OPENVOICE_ONNX=<dir> go test -run
+TestNativeOpenVoiceConvert ./cmd/eovoice/`. Native clone has no ASR
+gate (all lines pass, duration-only metrics): clone on the VM, score
+on the training machine. Remaining for true full-Go: wav2vec2
+scorecard in Go, libespeak-ng bridge phonemes. `sweep-tau`/`distill -exec` likewise
 need the worker/trainer machine for end-to-end runs; their routing,
 ranking, validation and split logic are unit-tested.
 
@@ -104,9 +119,8 @@ key mismatch fails unless `--allow-partial-checkpoint`.
 
 If you want to push `eovoice` to a **true full-Go** factory that saturates all 16 threads with zero Python overhead at inference time:
 
-1. **Export OpenVoice V2 to ONNX + call from Go (`onnxruntime_go`):** ✅ export verified 2026-12-14 on the training machine (Antigravity): `ref_enc.onnx` max|torch-onnx| ~1e-6 (frames 47/100/163), single runtime-tau `vc.onnx` ~1e-8..1.6e-7 (frames=73, tau 0/0.15/0.25/0.35). Three fixes baked into `tools/export_openvoice_onnx.py`: `dynamo=False` (torch>=2.9 dynamo exporter needs onnxscript, can't trace VITS), registered submodules + `requires_grad_(False)` (grad-tensor constant error), and PosteriorEncoder inlined with explicit `eps [1,192,frames]` + runtime `tau [1]` inputs (deterministic `--verify`, one vc.onnx for every tau, tau=0 valid). Signature: `spec [1,513,frames]`, `spec_len [1]` int64, `sid_src`/`sid_tgt [1,256,1]`, `eps`, `tau` -> `audio [1,1,samples]`; `ref_enc`: `spec_t [1,frames,513]` -> `g [1,256]`. Go tensor builder: `cmd/eovoice/openvoice_onnx.go` (`BuildVCTensors`, seeded eps). Remaining: vendor `onnxruntime_go` session wrapper.
-2. **Direct Go Piper ONNX runner:**
-   - Replace the Python Piper leg with `onnxruntime_go` + `libespeak-ng` (CGo or subprocess phonemizer) using `adapt.go`'s exact `phoneme_id_map` + `vowel_clusters` logic.
+1. **Export OpenVoice V2 to ONNX + call from Go (`onnxruntime_go`):** ✅ export verified 2026-12-14 on the training machine (Antigravity): `ref_enc.onnx` max|torch-onnx| ~1e-6 (frames 47/100/163), single runtime-tau `vc.onnx` ~1e-8..1.6e-7 (frames=73, tau 0/0.15/0.25/0.35). Three fixes baked into `tools/export_openvoice_onnx.py`: `dynamo=False` (torch>=2.9 dynamo exporter needs onnxscript, can't trace VITS), registered submodules + `requires_grad_(False)` (grad-tensor constant error), and PosteriorEncoder inlined with explicit `eps [1,192,frames]` + runtime `tau [1]` inputs (deterministic `--verify`, one vc.onnx for every tau, tau=0 valid). Signature: `spec [1,513,frames]`, `spec_len [1]` int64, `sid_src`/`sid_tgt [1,256,1]`, `eps`, `tau` -> `audio [1,1,samples]`; `ref_enc`: `spec_t [1,frames,513]` -> `g [1,256]`. Go tensor builder: `cmd/eovoice/openvoice_onnx.go` (`BuildVCTensors`, seeded eps). Session wrapper: ✅ vendored dlopen wrapper (see progress note above).
+2. **Direct Go Piper ONNX runner:** ✅ done (`eovoice synth`, native clone teacher/target legs; espeak-ng CLI phonemizer with punctuation/ʲ post-processing, libespeak bridge still the exactness upgrade).
 3. **Add `eovoice sweep-tau` & multi-teacher routing:** ✅ done (F0 measured per teacher via synth+Go autocorr, closest-in-semitones routing, shared SE cache, sweep.json/leaderboard.tsv).
    - Auto-select male/female teacher (`eo-mc_speech`, `eo-darkman`, `eo-kasandra`, `de-thorsten_emotional`) by target F0 median, and sweep `tau ∈ {0.15, 0.25, 0.35}` to pick peak clarity + lowest CER per target voice.
 4. **PAS-VITS / Piper distillation launcher (`eovoice distill`):** ✅ dataset prep done (validate/split/filelists/plan, `-exec` opt-in with reviewed `-train-cmd` template); trainer invocation still to wire on the training machine.

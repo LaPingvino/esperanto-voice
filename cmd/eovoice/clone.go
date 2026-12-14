@@ -117,6 +117,11 @@ type CloneOptions struct {
 	Limit           int  // 0 = all lines
 	SkipScore       bool // skip ASR scoring (faster raw generation)
 	Force           bool // re-render existing WAVs
+	// Native ORT path (RunCloneNative): no Python worker, no ASR gate.
+	Native       bool
+	OpenVoiceDir string // dir with ref_enc.onnx + vc.onnx
+	ORTLib       string // libonnxruntime path (FindORTLib search if empty)
+	Workers      int    // parallel conversion lines (native)
 }
 
 func readCorpusLines(path string, limit int) ([]string, error) {
@@ -173,6 +178,7 @@ func fileStamp(path string) string {
 // re-renders instead of scoring stale audio under the new labels.
 type cloneIdentity struct {
 	Fingerprint string  `json:"fingerprint"`
+	Engine      string  `json:"engine"` // python-worker | native-ort
 	Teacher     string  `json:"teacher"`
 	Target      string  `json:"target"`
 	Tau         float64 `json:"tau"`
@@ -206,9 +212,13 @@ func computeCloneIdentity(opts CloneOptions, lines []string) cloneIdentity {
 	}
 	target := strings.Join(targetParts, ",")
 	corpusHash := shortHash(lines...)
-	fp := shortHash(teacher, target, corpusHash, strconv.FormatFloat(opts.Tau, 'f', -1, 64))
+	engine := "python-worker"
+	if opts.Native {
+		engine = "native-ort"
+	}
+	fp := shortHash(teacher, target, corpusHash, strconv.FormatFloat(opts.Tau, 'f', -1, 64), engine)
 	return cloneIdentity{
-		Fingerprint: fp, Teacher: teacher, Target: target,
+		Fingerprint: fp, Engine: engine, Teacher: teacher, Target: target,
 		Tau: opts.Tau, Lines: len(lines), CorpusHash: corpusHash,
 	}
 }
@@ -284,20 +294,10 @@ func detectPiperLangFromJSON(onnxPath string) string {
 	return "en"
 }
 
-// RunClone executes the full Teacher -> MIT OpenVoice V2 VC -> Scorecard Gate pipeline.
-func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
-	if err := CheckLicenseClean(opts.Name+" "+opts.License+" "+opts.TargetPiperOnnx, ""); err != nil {
-		return CloneSummary{}, err
-	}
-	if opts.TeacherOnnx == "" {
-		return CloneSummary{}, fmt.Errorf("missing -teacher Piper .onnx path")
-	}
-	if len(opts.TargetWavs) == 0 && opts.TargetPiperOnnx == "" {
-		return CloneSummary{}, fmt.Errorf("provide either -target-wav or -target-piper")
-	}
-	if opts.Tau != opts.Tau || opts.Tau > 1 { // NaN or out of range
-		return CloneSummary{}, fmt.Errorf("bad tau %v (want 0<tau<=1)", opts.Tau)
-	}
+// prepareClone normalizes options, creates output/cache dirs, loads the
+// corpus, and applies the clone-identity resume gate. Shared by the
+// Python-worker and native ORT clone paths.
+func prepareClone(opts CloneOptions) (CloneOptions, []string, string, bool, error) {
 	if opts.Tau <= 0 {
 		opts.Tau = 0.30
 	}
@@ -309,10 +309,10 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 	}
 	wavDir := filepath.Join(opts.OutDir, "wavs")
 	if err := os.MkdirAll(wavDir, 0o755); err != nil {
-		return CloneSummary{}, err
+		return opts, nil, "", false, err
 	}
 	if err := os.MkdirAll(opts.CacheDir, 0o755); err != nil {
-		return CloneSummary{}, err
+		return opts, nil, "", false, err
 	}
 
 	// Load corpus up front: the clone identity (teacher/target/corpus/tau
@@ -321,10 +321,10 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 	// never score stale audio under new labels.
 	lines, err := readCorpusLines(opts.CorpusPath, opts.Limit)
 	if err != nil {
-		return CloneSummary{}, err
+		return opts, nil, "", false, err
 	}
 	if len(lines) == 0 {
-		return CloneSummary{}, fmt.Errorf("empty corpus %s", opts.CorpusPath)
+		return opts, nil, "", false, fmt.Errorf("empty corpus %s", opts.CorpusPath)
 	}
 	identity := computeCloneIdentity(opts, lines)
 	forceWavs := opts.Force || !resumeAllowed(opts.OutDir, identity)
@@ -342,6 +342,28 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 	}
 	idRaw, _ := json.MarshalIndent(identity, "", "  ")
 	if err := os.WriteFile(filepath.Join(opts.OutDir, "clone-identity.json"), append(idRaw, '\n'), 0o644); err != nil {
+		return opts, nil, "", false, err
+	}
+
+	return opts, lines, wavDir, forceWavs, nil
+}
+
+// RunClone executes the full Teacher -> MIT OpenVoice V2 VC -> Scorecard Gate pipeline.
+func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
+	if err := CheckLicenseClean(opts.Name+" "+opts.License+" "+opts.TargetPiperOnnx, ""); err != nil {
+		return CloneSummary{}, err
+	}
+	if opts.TeacherOnnx == "" {
+		return CloneSummary{}, fmt.Errorf("missing -teacher Piper .onnx path")
+	}
+	if len(opts.TargetWavs) == 0 && opts.TargetPiperOnnx == "" {
+		return CloneSummary{}, fmt.Errorf("provide either -target-wav or -target-piper")
+	}
+	if opts.Tau != opts.Tau || opts.Tau > 1 { // NaN or out of range
+		return CloneSummary{}, fmt.Errorf("bad tau %v (want 0<tau<=1)", opts.Tau)
+	}
+	opts, lines, wavDir, forceWavs, err := prepareClone(opts)
+	if err != nil {
 		return CloneSummary{}, err
 	}
 
@@ -543,7 +565,13 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 		}
 	}
 
-	// 4. Aggregate metrics & write Piper-ready LJSpeech metadata.csv + manifest.json.
+	return writeCloneOutputs(opts, targetDesc, utts)
+}
+
+// writeCloneOutputs aggregates metrics & writes Piper-ready LJSpeech
+// metadata.csv + manifest.json. Shared by the Python-worker clone and
+// the native ORT clone.
+func writeCloneOutputs(opts CloneOptions, targetDesc string, utts []ClonedUtterance) (CloneSummary, error) {
 	summary := CloneSummary{
 		Name:       opts.Name,
 		License:    opts.License,
