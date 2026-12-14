@@ -42,7 +42,7 @@ def export_one(model_id, out_dir, verify):
 
     os.makedirs(out_dir, exist_ok=True)
     proc = Wav2Vec2Processor.from_pretrained(model_id)
-    model = Wav2Vec2ForCTC.from_pretrained(model_id).eval()
+    model = Wav2Vec2ForCTC.from_pretrained(model_id, attn_implementation="eager").eval()
     model.requires_grad_(False)
 
     class Wrapper(torch.nn.Module):
@@ -53,19 +53,21 @@ def export_one(model_id, out_dir, verify):
         def forward(self, input_values):
             return self.m(input_values).logits
 
-    dummy = torch.zeros(1, 16000)
+    wrapper = Wrapper(model).eval()
+    dummy = torch.randn(1, 16000)
     onnx_path = os.path.join(out_dir, "model.onnx")
-    torch.onnx.export(
-        Wrapper(model),
-        (dummy,),
-        onnx_path,
-        input_names=["input_values"],
-        output_names=["logits"],
-        dynamic_axes={"input_values": {0: "batch", 1: "samples"},
-                      "logits": {0: "batch", 1: "frames"}},
-        opset_version=17,
-        dynamo=False,  # torch>=2.9 dynamo exporter can't trace wav2vec2 cleanly
-    )
+    with torch.no_grad():
+        torch.onnx.export(
+            wrapper,
+            (dummy,),
+            onnx_path,
+            input_names=["input_values"],
+            output_names=["logits"],
+            dynamic_axes={"input_values": {0: "batch", 1: "samples"},
+                          "logits": {0: "batch", 1: "frames"}},
+            opset_version=17,
+            dynamo=False,  # torch>=2.9 dynamo exporter can't trace wav2vec2 cleanly
+        )
     # vocab + config beside the model (Go loader reads both).
     vocab = proc.tokenizer.get_vocab()
     with open(os.path.join(out_dir, "vocab.json"), "w", encoding="utf-8") as f:
