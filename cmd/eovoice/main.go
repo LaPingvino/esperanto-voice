@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -74,6 +75,18 @@ Usage:
 
   eovoice batch  [flags] <manifest.json>
       Run a declarative multi-voice campaign (adapt + clone + score + leaderboard + menu.wav).
+
+  eovoice phonemes [flags] <text>
+      Go Piper front-end: phonemize (espeak-ng CLI, approximate) or encode
+      -phonemes exactly to Piper ids using a voice config. JSON output.
+
+  eovoice sweep-tau [flags]
+      Route to the teacher closest in F0 to the target, clone eval corpus
+      at tau grid (default 0.15,0.25,0.35), rank by CER/clarity.
+
+  eovoice distill [flags]
+      Validate/split a gated clone dataset for Piper/PAS-VITS training and
+      write a command plan (-exec to actually run the trainer).
 `)
 }
 
@@ -97,6 +110,12 @@ func main() {
 		err = cmdMenu(args)
 	case "batch":
 		err = cmdBatch(args)
+	case "phonemes":
+		err = cmdPhonemes(args)
+	case "sweep-tau":
+		err = cmdSweepTau(args)
+	case "distill":
+		err = cmdDistill(args)
 	case "-h", "--help", "help":
 		usage()
 		return
@@ -323,4 +342,122 @@ func cmdBatch(args []string) error {
 	}
 	defer pool.Close()
 	return RunBatch(pool, fs.Arg(0), *force)
+}
+
+func cmdPhonemes(args []string) error {
+	fs := flag.NewFlagSet("phonemes", flag.ExitOnError)
+	config := fs.String("config", "", "Piper voice .onnx or .onnx.json")
+	phonemes := fs.String("phonemes", "", "exact IPA phoneme string (one codepoint per phoneme); skips espeak-ng")
+	voice := fs.String("voice", "", "espeak voice override (default: config espeak.voice)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *config == "" {
+		return fmt.Errorf("usage: eovoice phonemes -config <voice.onnx> [-phonemes IPA] <text>")
+	}
+	cfg, err := LoadPiperConfig(*config)
+	if err != nil {
+		return err
+	}
+	var phones []string
+	source := "phonemes"
+	if *phonemes != "" {
+		phones = SplitPhonemeString(*phonemes)
+	} else {
+		if fs.NArg() == 0 {
+			return fmt.Errorf("missing text (or pass -phonemes)")
+		}
+		v := *voice
+		if v == "" {
+			v = cfg.EspeakVoice
+		}
+		phones, err = EspeakCLIPhonemize(v, strings.Join(fs.Args(), " "))
+		if err != nil {
+			return err
+		}
+		source = "espeak-ng-cli(approx)"
+	}
+	merged, ids, missing := cfg.EncodePhonemes(phones)
+	out := map[string]any{
+		"source": source, "phonemes": merged, "ids": ids,
+		"missing": missing, "sample_rate": cfg.SampleRate,
+		"inference": cfg.Inference,
+	}
+	raw, _ := json.MarshalIndent(out, "", "  ")
+	fmt.Println(string(raw))
+	return nil
+}
+
+func cmdSweepTau(args []string) error {
+	repo, _ := defaultPaths()
+	fs := flag.NewFlagSet("sweep-tau", flag.ExitOnError)
+	name := fs.String("name", "sweep-eo", "output voice name")
+	lic := fs.String("license", "CC0+MIT-VC", "license label recorded in manifests")
+	teachers := fs.String("teachers", "", "comma list name=path.onnx (F0 measured, closest routed)")
+	targetWav := fs.String("target-wav", "", "target reference WAV or weighted blend")
+	targetPiper := fs.String("target-piper", "", "target Piper .onnx")
+	targetLang := fs.String("target-lang", "", "override native language for -target-piper")
+	corpus := fs.String("corpus", filepath.Join(repo, "eval", "sentences.txt"), "eval corpus")
+	outDir := fs.String("out", "", "output sweep directory")
+	taus := fs.String("taus", "", "tau grid (default 0.15,0.25,0.35)")
+	limit := fs.Int("limit", 16, "eval lines per tau run")
+	maxCER := fs.Float64("max-cer", 0.10, "acceptance gate CER")
+	minClr := fs.Float64("min-clarity", -2.0, "acceptance gate clarity dB")
+	force := fs.Bool("force", false, "re-render existing WAVs")
+	workers := fs.Int("workers", 3, "parallel Python workers")
+	threads := fs.Int("threads", 4, "CPU threads per worker")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *outDir == "" || *teachers == "" {
+		return fmt.Errorf("usage: eovoice sweep-tau -teachers a=x.onnx,b=y.onnx -target-wav ref.wav -out dir")
+	}
+	tc, err := ParseTeachers(*teachers)
+	if err != nil {
+		return err
+	}
+	tauGrid, err := ParseTaus(*taus)
+	if err != nil {
+		return err
+	}
+	wavs, weights, err := parseWeightedWavs(*targetWav)
+	if err != nil {
+		return err
+	}
+	pool, err := NewWorkerPool(defaultWorkerConfig(*workers, *threads))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	_, err = RunSweepTau(pool, SweepOptions{
+		Name: *name, License: *lic, Teachers: tc,
+		TargetWavs: wavs, TargetWeights: weights,
+		TargetPiper: *targetPiper, TargetLang: *targetLang,
+		CorpusPath: *corpus, OutDir: *outDir, Taus: tauGrid,
+		Limit: *limit, MaxCER: *maxCER, MinClarity: *minClr, Force: *force,
+	})
+	return err
+}
+
+func cmdDistill(args []string) error {
+	fs := flag.NewFlagSet("distill", flag.ExitOnError)
+	dataset := fs.String("dataset", "", "clone dataset dir (metadata.csv + wavs/)")
+	outDir := fs.String("out", "", "output distill dir")
+	name := fs.String("name", "", "voice name (default: dataset dir base)")
+	valEvery := fs.Int("val-every", 10, "every Nth utterance to validation")
+	minMinutes := fs.Float64("min-minutes", 30, "warn below this much gated audio")
+	trainCmd := fs.String("train-cmd", "", "trainer shell template with {dataset} {out} {name}")
+	execTrain := fs.Bool("exec", false, "actually run the rendered train command")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *dataset == "" || *outDir == "" {
+		return fmt.Errorf("usage: eovoice distill -dataset <clone-out> -out <dir> [-train-cmd ...] [-exec]")
+	}
+	_, err := RunDistill(DistillOptions{
+		DatasetDir: *dataset, OutDir: *outDir, Name: *name,
+		ValEvery: *valEvery, MinMinutes: *minMinutes,
+		TrainCmd: *trainCmd, Exec: *execTrain,
+	})
+	return err
 }

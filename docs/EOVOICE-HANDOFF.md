@@ -75,15 +75,28 @@ go build -o ../tts-work/bin/eovoice ./cmd/eovoice
 
 ## 4. Roadmap for Muĉjo (Full-Go Direction)
 
+**Progress 2026-12-14 (Muĉjo):** items 3 and 4 implemented in Go
+(`eovoice sweep-tau`, `eovoice distill`); items 1-2 foundations landed
+(`cmd/eovoice/dsp.go` FFT/spectrogram/log-mel/F0, `cmd/eovoice/phonemes.go`
+exact Piper cluster-merge + id encoding + ONNX input tensors, verified
+against Python piper ids for eo-gosia; `eovoice phonemes` CLI;
+`tools/export_openvoice_onnx.py`). Remaining for true full-Go: run the
+ONNX export + `--verify` on the training machine (no torch/checkpoint on
+Muĉjo's VM, export script untested there), vendor `onnxruntime_go`, and
+replace the espeak-ng CLI phonemizer approximation (drops punctuation/ʲ)
+with libespeak-ng bridge phonemes. `sweep-tau`/`distill -exec` likewise
+need the worker/trainer machine for end-to-end runs; their routing,
+ranking, validation and split logic are unit-tested.
+
 If you want to push `eovoice` to a **true full-Go** factory that saturates all 16 threads with zero Python overhead at inference time:
 
 1. **Export OpenVoice V2 to ONNX + call from Go (`onnxruntime_go`):**
    - `SynthesizerTrn.ref_enc` and `SynthesizerTrn.voice_conversion` are pure Conv/Flow/HiFi-GAN PyTorch graphs (no dynamic Python control flow). Exporting `ref_enc.onnx` + `vc_flow_dec.onnx` lets Go run STFT (`gonum` or a ~100-line pure-Go FFT) + ONNX inference directly in goroutines!
 2. **Direct Go Piper ONNX runner:**
    - Replace the Python Piper leg with `onnxruntime_go` + `libespeak-ng` (CGo or subprocess phonemizer) using `adapt.go`'s exact `phoneme_id_map` + `vowel_clusters` logic.
-3. **Add `eovoice sweep-tau` & multi-teacher routing:**
+3. **Add `eovoice sweep-tau` & multi-teacher routing:** ✅ done (F0 measured per teacher via synth+Go autocorr, closest-in-semitones routing, shared SE cache, sweep.json/leaderboard.tsv).
    - Auto-select male/female teacher (`eo-mc_speech`, `eo-darkman`, `eo-kasandra`, `de-thorsten_emotional`) by target F0 median, and sweep `tau ∈ {0.15, 0.25, 0.35}` to pick peak clarity + lowest CER per target voice.
-4. **PAS-VITS / Piper distillation launcher (`eovoice distill`):**
+4. **PAS-VITS / Piper distillation launcher (`eovoice distill`):** ✅ dataset prep done (validate/split/filelists/plan, `-exec` opt-in with reviewed `-train-cmd` template); trainer invocation still to wire on the training machine.
    - Take the scorecard-gated `metadata.csv` + `wavs/*.wav` from `eovoice clone` (1–2 h corpus) and orchestrate Piper VITS fine-tuning with external Wav2Vec2 alignment (`docs/ZERO-SHOT-CC0.md`) so the cloned voice compiles down to a single 15–60 MB stock Piper `.onnx`.
 5. **Quick note on `kredu-min-sinjorino` alphabet video (`v0.2.1`):**
    - Hardened `--pad-short` is already pushed to `kredu-min-sinjorino` `master` (`a2b1242`, strict single-word guard + 50% duration sanity gate + 15 ms cosine fades).
