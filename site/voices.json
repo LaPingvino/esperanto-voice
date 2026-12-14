@@ -1,0 +1,122 @@
+[
+ {
+  "about": "Plej bona por ekranlegiloj kaj laŭlitera eĥo. Bazo: pola pl_PL-gosia.",
+  "browser": true,
+  "config": "voices/eo-gosia-medium.onnx.json",
+  "id": "gosia",
+  "license": "CC0 1.0",
+  "meta": "eo-gosia-medium · CER 1,6% · plej klara studia sono",
+  "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/gosia/medium/pl_PL-gosia-medium.onnx",
+  "name": "Gosia (virina)",
+  "sample": "samples/eo-gosia.mp3"
+ },
+ {
+  "about": "Foneta ora normo: senmakula r antaŭ i kaj pura [u]. Bona por instruado. Bazo: pola pl_PL-mc_speech.",
+  "browser": true,
+  "config": "voices/eo-mc_speech-medium.onnx.json",
+  "id": "mc_speech",
+  "license": "CC0 1.0",
+  "meta": "eo-mc_speech-medium · PER 5,7% · plej pura r+i",
+  "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/mc_speech/medium/pl_PL-mc_speech-medium.onnx",
+  "name": "MC Speech (vira)",
+  "sample": "samples/eo-mc_speech.mp3"
+ },
+ {
+  "about": "Esprima voĉo por dialogo, sonlibroj kaj animacio. Bazo: pola pl_PL-darkman.",
+  "browser": true,
+  "config": "voices/eo-darkman-medium.onnx.json",
+  "id": "darkman",
+  "license": "CC0 1.0",
+  "meta": "eo-darkman-medium · plej vigla intonacio (9,02 st)",
+  "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/pl/pl_PL/darkman/medium/pl_PL-darkman-medium.onnx",
+  "name": "Darkman (vira)",
+  "sample": "samples/eo-darkman.mp3"
+ },
+ {
+  "about": "Malrapida kaj klara, bona por komencantoj. Bazo: ĉeĥa cs_CZ-jirka.",
+  "browser": true,
+  "config": "voices/eo-jirka-medium.onnx.json",
+  "id": "jirka",
+  "license": "CC0 1.0",
+  "meta": "eo-jirka-medium · trankvila, 4,71 silaboj/s",
+  "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/cs/cs_CZ/jirka/medium/cs_CZ-jirka-medium.onnx",
+  "name": "Jirka (vira)",
+  "sample": "samples/eo-jirka.mp3"
+ },
+ {
+  "about": "Esprima virina voĉo. Bazo: ĉeĥa cs_CZ-kasandra.",
+  "browser": true,
+  "config": "voices/eo-kasandra-medium.onnx.json",
+  "id": "kasandra",
+  "license": "CC BY 4.0",
+  "meta": "eo-kasandra-medium · CER 3,7% · senmakula r+i kaj h/ĥ",
+  "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/cs/cs_CZ/kasandra/medium/cs_CZ-kasandra-medium.onnx",
+  "name": "Kasandra (virina)",
+  "sample": "samples/eo-kasandra.mp3"
+ },
+ {
+  "about": "Esprima vira voĉo. Bazo: slovena sl_SI-artur.",
+  "browser": true,
+  "config": "voices/eo-artur-medium.onnx.json",
+  "id": "artur",
+  "license": "CC BY 4.0",
+  "meta": "eo-artur-medium · CER 4,1% · vigla",
+  "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/sl/sl_SI/artur/medium/sl_SI-artur-medium.onnx",
+  "name": "Artur (vira)",
+  "sample": "samples/eo-artur.mp3"
+ },
+ {
+  "about": "Ok emociaj variantoj en unu modelo — elektu sube en la generatoro. Bazo: germana de_DE-thorsten_emotional.",
+  "browser": true,
+  "config": "voices/eo-thorsten-medium.onnx.json",
+  "id": "thorsten",
+  "license": "CC0 1.0",
+  "meta": "eo-thorsten-medium · CER 3,9% · amuzita, kolera, ebria…",
+  "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten_emotional/medium/de_DE-thorsten_emotional-medium.onnx",
+  "name": "Thorsten (vira, 8 emocioj)",
+  "sample": "samples/eo-thorsten.mp3",
+  "speakers": [
+   "amuzita",
+   "kolera",
+   "naŭzita",
+   "ebria",
+   "neŭtrala",
+   "dormema",
+   "surprizita",
+   "flustra"
+  ]
+ },
+ {
+  "about": "Nederlanda bazo nl_BE-nathalie; eble iom favorata de nia nederlanda /x/-testo 😉",
+  "browser": true,
+  "config": "voices/eo-nathalie-medium.onnx.json",
+  "id": "nathalie",
+  "license": "CC0 1.0",
+  "meta": "eo-nathalie-medium · CER 3,1–4,2%",
+  "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/nl/nl_BE/nathalie/medium/nl_BE-nathalie-medium.onnx",
+  "name": "Nathalie (virina)",
+  "sample": "samples/eo-nathalie.mp3"
+ },
+ {
+  "about": "Bazo: ukraina uk_UA-mykyta-high. Atentu: foje faligas t.",
+  "browser": true,
+  "config": "voices/eo-mykyta-high.onnx.json",
+  "id": "mykyta",
+  "license": "Apache 2.0",
+  "meta": "eo-mykyta-high · vigleco 11,6 st, en la homa zono",
+  "model": "https://huggingface.co/rhasspy/piper-voices/resolve/main/uk/uk_UA/mykyta/high/uk_UA-mykyta-high.onnx",
+  "name": "Mykyta (vira)",
+  "sample": "samples/eo-mykyta.mp3"
+ },
+ {
+  "about": "Tembra klono el la purigita 91-sekunda registrado de Zamenhof mem. Nur specimeno — ankoraŭ ne Piper-voĉo, do ne elektebla en la generatoro.",
+  "browser": false,
+  "config": "https://github.com/LaPingvino/esperanto-voice",
+  "id": "zamenhof",
+  "license": "registrado: esperanto.hr; klono: OpenVoice V2 (MIT)",
+  "meta": "klonita el la historia registrado (esperanto.hr)",
+  "model": "https://esperanto.hr/arhiva/zamenhof.mp3",
+  "name": "Zamenhof (eksperimenta)",
+  "sample": "samples/eo-zamenhof.mp3"
+ }
+]

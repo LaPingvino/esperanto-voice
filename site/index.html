@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="eo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esperantaj voĉoj — provu ilin!</title>
+<meta name="description" content="Liberaj neŭralaj Esperanto-voĉoj (Piper): aŭskultu specimenojn kaj generu vian propran tekston rekte en la retumilo.">
+<style>
+:root{--bg:#fdfaf2;--fg:#1d2b1f;--accent:#009900;--card:#fff;--muted:#5a6b5d}
+@media(prefers-color-scheme:dark){:root{--bg:#14201a;--fg:#e8f2e9;--card:#1d2f24;--muted:#9db8a5}}
+*{box-sizing:border-box}body{margin:0;font:17px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:62rem;margin:0 auto;padding:1.2rem}
+h1{font-size:2.1rem;margin:.4em 0}h2{margin-top:2em}.meta{color:var(--muted);font-size:.9em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid #00990033;border-radius:.8rem;padding:1rem}
+.card h3{margin:.1em 0}audio{width:100%}
+textarea{width:100%;min-height:6rem;font:inherit;padding:.6rem;border-radius:.5rem}
+select,button{font:inherit;padding:.5rem .8rem;border-radius:.5rem}
+button{background:var(--accent);color:#fff;border:0;cursor:pointer}button:disabled{opacity:.5}
+.row{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;margin:.7rem 0}
+code{background:#00990018;padding:.1em .35em;border-radius:.3em}
+pre{overflow-x:auto;background:#00990012;padding:.8rem;border-radius:.5rem}
+</style>
+</head>
+<body>
+<main>
+<h1>★ Esperantaj voĉoj</h1>
+<p>Liberaj neŭralaj voĉoj por Esperanto, faritaj sen trejnado el liberlicencaj
+eŭropaj <a href="https://github.com/rhasspy/piper">Piper</a>-voĉoj: la pola, ĉeĥa,
+slovena, germana, nederlanda kaj ukraina jam enhavas ĉiujn Esperantajn sonojn —
+bezonatas nur nova agordo. Aŭskultu, elektu, kaj generu vian propran tekston
+<strong>rekte en via retumilo</strong> (nenio estas sendata al servilo).</p>
+
+<h2>Aŭskultu la voĉojn</h2>
+<p class="meta">Ĉiu specimeno diras: „Saluton! La ĥoro kantis ĵaŭde vespere en la
+preĝejo, kaj la sinjorino trinkis rizon. Ĉu vi ŝatas Esperanton?“</p>
+<div class="grid" id="voices"></div>
+
+<h2>Generu vian tekston</h2>
+<p>Skribu Esperantan tekston (ankaŭ <code>cx</code>/<code>ch</code>-sistemo funkcias;
+nombrojn skribu per vortoj), elektu voĉon kaj premu <em>Generu</em>.
+La modelo (~61 MB) elŝutiĝas unufoje kaj restas en la kaŝmemoro de via retumilo.</p>
+<textarea id="text">Feliĉan Zamenhof-tagon! Hodiaŭ ni festas la naskiĝtagon de Ludoviko Lazaro Zamenhof, la kreinto de Esperanto. Unu lingvo, multaj voĉoj, unu homaro.</textarea>
+<div class="row">
+<label>Voĉo <select id="voice-select"></select></label>
+<label id="speaker-wrap" hidden>Emocio <select id="speaker-select"></select></label>
+<button id="generate">▶ Generu</button>
+<span id="status" role="status"></span>
+</div>
+<div class="row">
+<audio id="result" controls hidden></audio>
+<a id="download" download="esperanto.wav" hidden>⬇ Elŝutu la .wav</a>
+</div>
+
+<h2>Uzu voĉon ĉe vi</h2>
+<p>Ĉiu voĉo estas ordinara Piper-voĉo: elŝutu la <code>.onnx</code> kaj la
+Esperantan <code>.onnx.json</code> (ligiloj ĉe ĉiu karto supre) en la saman dosierujon, tiam:</p>
+<pre>pip install piper-tts
+echo "Saluton, mondo!" | piper --model eo-gosia-medium.onnx --output-file saluton.wav</pre>
+<p>Por ekranlegiloj (Orca/speech-dispatcher, NVDA) kaj Home Assistant vidu
+<a href="https://github.com/LaPingvino/esperanto-voice/blob/main/docs/SCREEN-READERS.md">SCREEN-READERS.md</a>.
+La kvar CC0-voĉoj (Gosia, MC Speech, Darkman, Jirka) ankaŭ estas en la
+<a href="https://github.com/LaPingvino/esperanto-voice/releases/tag/v0.2.1">v0.2.1-eldono</a>.</p>
+
+<h2>Kiel ĝi funkcias?</h2>
+<p>Esperanta ortografio estas fonema kaj la akcento ĉiam estas sur la antaŭlasta
+silabo, do la retumilo mem transformas literojn al fonemoj (<code>g2p.js</code>, sen
+espeak-ng) kaj rulas la Piper-modelon per ONNX Runtime (WebAssembly).
+La modeloj venas de <a href="https://huggingface.co/rhasspy/piper-voices">rhasspy/piper-voices</a>;
+nur la agordo estas Esperanta. Mezuroj kaj metodo:
+<a href="https://github.com/LaPingvino/esperanto-voice">github.com/LaPingvino/esperanto-voice</a>.</p>
+<p class="meta">Licencoj: ĉiu karto montras la licencon de sia voĉo (CC0, CC BY 4.0 aŭ Apache 2.0).
+La Zamenhof-specimeno estas eksperimenta klono el historia registrado.</p>
+</main>
+<script src="g2p.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
