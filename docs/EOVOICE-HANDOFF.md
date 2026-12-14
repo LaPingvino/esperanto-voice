@@ -1,0 +1,90 @@
+# `eovoice` Go CLI — Architecture, Benchmarks & Handoff for Muĉjo
+
+This document describes the consolidated Go CLI ([cmd/eovoice/](../cmd/eovoice/main.go)) and its persistent MIT Voice Conversion + 9-axis scorecard worker ([tools/vc_worker.py](../tools/vc_worker.py)), plus where things stand so you can push the **full-Go** architecture further while we run the current pipeline across all European voices.
+
+## 1. What Is Built & Verified
+
+### Pure Go (`cmd/eovoice/`, zero external Go dependencies)
+- **`eovoice adapt`** ([adapt.go](../cmd/eovoice/adapt.go)): Pure-Go active-IPA adapter with **single-ID aliases**, **multi-ID diacritic expansions** (joined with `PAD=0`), **`vowel_clusters`**, per-voice tuned inference defaults, and a **built-in license guard** (`CheckLicenseClean`) that rejects `CC-BY-NC`, `lessac`, `OmniVoice`, and `Emilia` markers.
+- **`eovoice clone`** ([clone.go](../cmd/eovoice/clone.go)): OmniVoice-style zero-shot timbre transfer without OmniVoice's license or Esperanto phonetic hallucinations:
+  1. Synthesizes spotless Esperanto from a clean teacher (`eo-mc_speech` for M, `eo-kasandra` for F — both `0.0%` on `r+i`).
+  2. Extracts a cached target speaker embedding from **any 15–30 s reference WAV** (or a weighted blend `a.wav:0.5,b.wav:0.5` for synthetic non-impersonating timbres), **OR** auto-synthesizes a ~20 s native-language reference from **any Piper `.onnx`** (using built-in native pangrams for 20 languages, so even the worst zero-shot fits like Greek/Russian/Finnish/Italian work cleanly).
+  3. Runs **MIT-licensed OpenVoice V2 `ToneColorConverter`** (`myshell-ai/OpenVoiceV2`, 126 MB, 22,050 Hz — Piper's native rate!) in parallel across a persistent Go worker pool (`-workers 3 -threads 4`).
+  4. Scorecard-gates every utterance (`CER <= max_cer`, `clarity >= min_clarity`) and exports a Piper/PAS-VITS-ready **LJSpeech dataset** (`wavs/0001.wav...`, `metadata.csv`, `manifest.json`). Resumable on restart.
+- **`eovoice score`** ([main.go](../cmd/eovoice/main.go)): Parallel 9-axis scorecard across Piper voices.
+- **`eovoice menu`** ([wav.go](../cmd/eovoice/wav.go)): Pure-Go 16-bit PCM WAV reader/writer, linear resampler, peak normalizer, 15 ms cosine fader, and listening-menu stitcher with subtle rising separator pips.
+- **`eovoice batch`** ([batch.go](../cmd/eovoice/batch.go)): Declarative JSON manifest runner mixing `adapt` and `clone` jobs, writing a ranked `leaderboard.tsv` and an automatic `menu.wav`.
+
+### Persistent Python Worker ([tools/vc_worker.py](../tools/vc_worker.py))
+- JSONL stdin/stdout protocol (same pattern as `kredu-min-sinjorino/tools/tts/piper_worker.py`), keeping Piper, OpenVoice V2 (`SynthesizerTrn` directly — zero `wavmark`/`whisper` bloat), and Wav2Vec2 ASR warm in RAM per worker.
+- Ops: `ping`, `synth_ref`, `extract_se`, `clone_line`, `score_wav`, `score_voice`.
+
+## 2. Verified 2026-12-14 Results
+
+### A. Active-IPA Zero-Training Upgrades (19-variant sweep)
+Auditing each source language's *actual* espeak-ng output (rather than Piper's shared 130-symbol `phoneme_id_map`) unlocked multi-symbol diacritic & vowel-length mappings in stock Piper:
+
+| Voice | License | Fix | Before | After |
+|---|---|---|---|---|
+| `de_DE-thorsten_emotional` (M, **8 emotions**) | **CC0** (`rdh`) | `o/i/u → oː/iː/uː`, `e→ɛ` | `5.5% CER / 15.5% PER / 13/16` | **`3.9% CER / 11.9% PER / 15/16`**, `r+i 1.4%` |
+| `nl_BE-nathalie` (F) | **CC0** | `a/o → aː/oː`, `e→ɛ` | `6.0% CER / 18.8% PER / 11/16` | **`4.2% CER / 10.7% PER / 15/16`**, `+3.07 dB` |
+| `sl_SI-artur` (M) | CC BY 4.0 | `e/o → ɛ/ɔ` | `6.0% CER / 8.5% PER / 13/16` | **`4.1% CER / 7.4% PER / 15/16`**, `0.0% r+i` |
+| `ca_ES-upc_ona` (F) | CC-BY-SA | `v→β`, `e/o → ɛ/ɔ` | `5.3% CER / 13.2% PER / 12/16` | **`4.7% CER / 13.5% PER / 15/16`**, `\|dF0\| 0.222` |
+| `uk_UA-mykyta-high` (M, `11.58 st`) | Apache 2.0 | `t→[t,0,̪]` + `ts`/`tʃ` clusters, `e→ɛ` | `6.9% CER`, `t`-gauntlet `7.6%` (`t` dropped) | **`6.0% CER / 13/16`**, `t`-gauntlet **`2.5%`** |
+| `bg_BG-dimitar` (M) | **CC0** | `h→x` | `7.7% CER / 17.1% PER / 11/16` | **`6.0% CER / 15.3% PER / 12/16`**, `0.0% r+i` |
+
+### B. MIT OpenVoice V2 Rescue of Worst Zero-Shot Fits (`eovoice batch`, 2m38s on CPU)
+Running `eovoice batch` on our worst zero-shot Piper voices + a self-distillation test (`eo-kasandra` → `pl_PL-gosia` timbre):
+
+| Target Voice | License | Zero-Shot Before | **`eovoice clone` (MIT OpenVoice V2)** |
+|---|---|---|---|
+| `it_IT-paola` (Italian F) | **CC0** | `7.9% CER / 17.2% PER / 12/16` | **`4.7% CER / 11.2% PER / 16/16 / +5.63 dB / 30:0 r`** |
+| `el_GR-rapunzelina` (Greek F) | **CC0** | `21.8% CER / 28.2% PER / 4/16` | **`4.6% CER / 12.1% PER / 14/16 / +2.20 dB / 32:0 r`** |
+| `pl_PL-gosia` upgraded (Polish F) | **CC0** | `r+i` softened at `ls=1.16` | **`4.5% CER / 9.6% PER / 14/16 / +4.31 dB / 32:0 r`** |
+| `fi_FI-harri` (Finnish M) | **CC0** | `10.2% CER / 16.7% PER / 8/16` | **`5.4% CER / 14.4% PER / 32:0 r`** |
+| `ru_RU-dmitri` (Russian M) | **CC0** | `21.8% CER / 36.1% PER / 6/16` | **`5.7% CER / 12.1% PER / 11/16 / +0.76 dB / 32:1 r`** |
+
+## 3. Quick Start
+
+```sh
+# Build & test the Go CLI
+go test -v ./...
+go build -o ../tts-work/bin/eovoice ./cmd/eovoice
+
+# 1. Pure-Go zero-training active-IPA adaptation
+../tts-work/bin/eovoice adapt src.onnx.json dst.onnx.json
+
+# 2. Clone Esperanto into ANY 15-30s reference WAV (or weighted blend a.wav:0.5,b.wav:0.5)
+../tts-work/bin/eovoice clone \
+  -name my-eo-voice \
+  -teacher ../tts-work/runs/vc-poc/teachers/eo-mc_speech.onnx \
+  -target-wav /path/to/ref.wav \
+  -corpus eval/sentences.txt \
+  -out ../tts-work/runs/my-eo-voice
+
+# 3. Rescue ANY Piper voice (even a worst fit) via native-language reference extraction
+../tts-work/bin/eovoice clone \
+  -name el_rapunzelina_eo \
+  -teacher ../tts-work/runs/vc-poc/teachers/eo-kasandra.onnx \
+  -target-piper ../tts-work/base-euro/el_GR-rapunzelina-medium.onnx \
+  -out ../tts-work/runs/el_rapunzelina_eo
+
+# 4. Run a declarative batch manifest (see eval/sample-vc-batch.json)
+../tts-work/bin/eovoice batch -workers 3 -threads 4 eval/sample-vc-batch.json
+```
+
+## 4. Roadmap for Muĉjo (Full-Go Direction)
+
+If you want to push `eovoice` to a **true full-Go** factory that saturates all 16 threads with zero Python overhead at inference time:
+
+1. **Export OpenVoice V2 to ONNX + call from Go (`onnxruntime_go`):**
+   - `SynthesizerTrn.ref_enc` and `SynthesizerTrn.voice_conversion` are pure Conv/Flow/HiFi-GAN PyTorch graphs (no dynamic Python control flow). Exporting `ref_enc.onnx` + `vc_flow_dec.onnx` lets Go run STFT (`gonum` or a ~100-line pure-Go FFT) + ONNX inference directly in goroutines!
+2. **Direct Go Piper ONNX runner:**
+   - Replace the Python Piper leg with `onnxruntime_go` + `libespeak-ng` (CGo or subprocess phonemizer) using `adapt.go`'s exact `phoneme_id_map` + `vowel_clusters` logic.
+3. **Add `eovoice sweep-tau` & multi-teacher routing:**
+   - Auto-select male/female teacher (`eo-mc_speech`, `eo-darkman`, `eo-kasandra`, `de-thorsten_emotional`) by target F0 median, and sweep `tau ∈ {0.15, 0.25, 0.35}` to pick peak clarity + lowest CER per target voice.
+4. **PAS-VITS / Piper distillation launcher (`eovoice distill`):**
+   - Take the scorecard-gated `metadata.csv` + `wavs/*.wav` from `eovoice clone` (1–2 h corpus) and orchestrate Piper VITS fine-tuning with external Wav2Vec2 alignment (`docs/ZERO-SHOT-CC0.md`) so the cloned voice compiles down to a single 15–60 MB stock Piper `.onnx`.
+5. **Quick note on `kredu-min-sinjorino` alphabet video (`v0.2.1`):**
+   - Hardened `--pad-short` is already pushed to `kredu-min-sinjorino` `master` (`a2b1242`, strict single-word guard + 50% duration sanity gate + 15 ms cosine fades).
+   - For the letter chains (`"A, bo, co, ĉo..."` and the 28-letter finale), switch commas to periods (`"A. Bo. Co. Ĉo."`) or splice the single-letter clips with a ~200 ms beat gap so Piper stops compressing 28 letters into `4.7s` (`0.16s/letter`).

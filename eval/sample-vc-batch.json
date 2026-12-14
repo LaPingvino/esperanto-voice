@@ -1,0 +1,43 @@
+{
+  "out_dir": "../tts-work/runs/vc-sample",
+  "corpus": "eval/sentences.txt",
+  "default_teacher": "../tts-work/runs/vc-poc/teachers/eo-mc_speech.onnx",
+  "default_tau": 0.30,
+  "max_cer": 0.10,
+  "min_clarity": -2.0,
+  "limit": 0,
+  "menu_sentence": 1,
+  "jobs": [
+    {
+      "name": "de_thorsten_adapted",
+      "mode": "adapt",
+      "license": "CC0",
+      "src_json": "../tts-work/base-euro/de_DE-thorsten_emotional-medium.onnx.json",
+      "lang": "de",
+      "target_speaker_id": 4
+    },
+    {
+      "name": "nl_nathalie_adapted",
+      "mode": "adapt",
+      "license": "CC0",
+      "src_json": "../tts-work/base-euro/nl_BE-nathalie-medium.onnx.json",
+      "lang": "nl"
+    },
+    {
+      "name": "el_rapunzelina_vc",
+      "mode": "clone",
+      "license": "CC0+MIT-VC",
+      "teacher_onnx": "../tts-work/runs/vc-poc/teachers/eo-kasandra.onnx",
+      "target_piper": "../tts-work/base-euro/el_GR-rapunzelina-medium.onnx",
+      "target_lang": "el"
+    },
+    {
+      "name": "ru_dmitri_vc",
+      "mode": "clone",
+      "license": "CC0+MIT-VC",
+      "teacher_onnx": "../tts-work/runs/vc-poc/teachers/eo-mc_speech.onnx",
+      "target_piper": "../tts-work/base-euro/ru_RU-dmitri-medium.onnx",
+      "target_lang": "ru"
+    }
+  ]
+}

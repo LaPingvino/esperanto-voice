@@ -31,7 +31,9 @@ go a long way.
 | `tools/prepare_librivox.py` | Cut a LibriVox audiobook + Gutenberg text into sentence clips (CTC segmentation with an Esperanto wav2vec2 model). Unread text, like exercise questions, is dropped by confidence. |
 | `tools/evaltest.py` | Regression harness: synthesize the test sentences, transcribe with Esperanto ASR, report per-case character error rate (CER) as PASS/FAIL. |
 | `tools/scorecard.py` | 9-axis scorecard calibrated against 5 fluent human speakers: CER, PER, ASR confidence, alveolar `r` purity, clarity (anti-haze), vigor (`F0 90–10`), smoothness (`|dF0|`), tempo (`syll/s`), syllable rhythm (`nPVI`), plus optional FONETIKO & Dutch-ear `h`/`ĥ` probes. |
-| `tools/make_eo_config.py` | Turn a CC0 European Piper `.onnx.json` (Polish, Czech, Romanian, Hungarian) into a zero-training stock-Piper Esperanto voice via IPA symbol aliases and `iʲ` glide removal. |
+| `cmd/eovoice/` | Consolidated zero-dependency Go CLI (`adapt`, `clone`, `score`, `menu`, `batch`): active-IPA adaptation with multi-ID diacritics + license guard, MIT OpenVoice V2 reference-voice cloning / worst-fit rescue, parallel worker pools, and pure-Go WAV menu stitching. |
+| `tools/vc_worker.py` | Persistent JSONL worker for `eovoice` wrapping Piper TTS, MIT OpenVoice V2 `ToneColorConverter`, and the 9-axis Wav2Vec2 scorecard. |
+| `tools/make_eo_config.py` | Turn a freely licensed European Piper `.onnx.json` (`pl`, `cs`, `sl`, `de`, `nl`, `ca`, `uk`, `ro`, `hu`, `bg`, `es`) into a zero-training stock-Piper Esperanto voice via active-IPA symbol aliases and multi-ID diacritic expansions. |
 | `tools/experiment.py` | One iteration as one command: subset → fine-tune from the CC BY base → export ONNX → test → one row in `results.tsv`. |
 | `tools/select_coverage.py` | Pick the N minutes of clips that cover the most phonemes and phoneme pairs (text only). 5 min this way covers 438/481 units vs 344 for "the first 5 minutes". |
 | `tools/seed_embeddings.py` | Text-only model surgery: start sounds English never trained (trill `r`, glide `ʲ`, `x`) from their nearest English neighbours. |
@@ -39,6 +41,8 @@ go a long way.
 | `eval/sentences.txt` | Held-out test sentences covering every accented letter and stress pattern. |
 | `eval/alfabeto.txt` | 66-line alphabet, letter+word, minimal-pair (`c/ĉ, g/ĝ, h/ĥ, j/ĵ, s/ŝ, u/ŭ`), and spelling test set. |
 | `espeak-ng/eo-glide-onset.patch` | *Experimental, not proposed upstream.* Makes `j`/`ŭ` before a vowel a syllable onset (`lerne-jo`) instead of a glide (`lernej-o`). Both occur in real speech, so this is a style choice, not a bug fix. |
+| `eval/sample-vc-batch.json` | Example declarative batch manifest for `eovoice batch` mixing zero-training `adapt` and MIT OpenVoice V2 `clone` jobs. |
+| `docs/EOVOICE-HANDOFF.md` | Architecture, active-IPA & MIT OpenVoice V2 rescue benchmarks, quick-start commands, and full-Go roadmap for Muĉjo. |
 | `docs/SOURCES.md` | Every data source, model and license used or considered. |
 | `docs/ZERO-SHOT-CC0.md` | Zero-training CC0 Slavic / `rdh` Piper voice benchmarks, 5-human Esperanto calibration band, Phase-2 per-voice optima, and reproduction recipe. |
 | `docs/SCREEN-READERS.md` | Copy-paste setup for Linux `speech-dispatcher`/Orca, Windows NVDA, Home Assistant, voice selection guide, and upstream `piper-voices` packaging checklist. |

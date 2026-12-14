@@ -1,0 +1,326 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+func defaultPaths() (repoRoot, workRoot string) {
+	cwd, _ := os.Getwd()
+	// Walk upward looking for esperanto-voice / tts-work layout.
+	cur := cwd
+	for i := 0; i < 6; i++ {
+		if _, err := os.Stat(filepath.Join(cur, "tools", "vc_worker.py")); err == nil {
+			repoRoot = cur
+			parent := filepath.Dir(cur)
+			if _, err := os.Stat(filepath.Join(parent, "tts-work")); err == nil {
+				workRoot = filepath.Join(parent, "tts-work")
+			}
+			break
+		}
+		if _, err := os.Stat(filepath.Join(cur, "esperanto-voice", "tools", "vc_worker.py")); err == nil {
+			repoRoot = filepath.Join(cur, "esperanto-voice")
+			workRoot = filepath.Join(cur, "tts-work")
+			break
+		}
+		next := filepath.Dir(cur)
+		if next == cur {
+			break
+		}
+		cur = next
+	}
+	if repoRoot == "" {
+		repoRoot = "/home/joop/esperanto-voice-training/esperanto-voice"
+	}
+	if workRoot == "" {
+		workRoot = "/home/joop/esperanto-voice-training/tts-work"
+	}
+	return repoRoot, workRoot
+}
+
+func defaultWorkerConfig(workers, threads int) WorkerConfig {
+	repo, work := defaultPaths()
+	return WorkerConfig{
+		PythonBin:     filepath.Join(work, "venv", "bin", "python"),
+		WorkerScript:  filepath.Join(repo, "tools", "vc_worker.py"),
+		OpenVoiceCode: filepath.Join(work, "vc-models", "OpenVoice"),
+		OpenVoiceCkpt: filepath.Join(work, "vc-models", "openvoice2"),
+		HFHome:        filepath.Join(work, "hf"),
+		Threads:       threads,
+		Workers:       workers,
+	}
+}
+
+func usage() {
+	fmt.Fprintf(os.Stderr, `eovoice — consolidated Esperanto voice adaptation, MIT VC cloning, and scorecard CLI
+
+Usage:
+  eovoice adapt  [flags] <src.onnx.json> <dst.onnx.json>
+      Zero-training active-IPA adaptation of a European Piper config (pure Go).
+
+  eovoice clone  [flags]
+      OmniVoice-style timbre cloning via MIT OpenVoice V2 + EO teacher + 9-axis scorecard gate.
+      Works from any 15-30s reference WAV (including weighted blends) OR any Piper voice
+      (even worst fits like Greek/Russian/Finnish/Italian) to produce a Piper-ready dataset.
+
+  eovoice score  [flags] <voice.onnx> [more.onnx ...]
+      Run the 9-axis Esperanto scorecard across one or more Piper voices in parallel.
+
+  eovoice menu   [flags] -out <menu.wav> <a.wav> <b.wav> ...
+      Pure-Go WAV stitcher with normalization, 15ms cosine fades, and clean separator beeps.
+
+  eovoice batch  [flags] <manifest.json>
+      Run a declarative multi-voice campaign (adapt + clone + score + leaderboard + menu.wav).
+`)
+}
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+	cmd := os.Args[1]
+	args := os.Args[2:]
+
+	var err error
+	switch cmd {
+	case "adapt":
+		err = cmdAdapt(args)
+	case "clone":
+		err = cmdClone(args)
+	case "score":
+		err = cmdScore(args)
+	case "menu":
+		err = cmdMenu(args)
+	case "batch":
+		err = cmdBatch(args)
+	case "-h", "--help", "help":
+		usage()
+		return
+	default:
+		fmt.Fprintf(os.Stderr, "unknown subcommand %q\n\n", cmd)
+		usage()
+		os.Exit(2)
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func cmdAdapt(args []string) error {
+	fs := flag.NewFlagSet("adapt", flag.ExitOnError)
+	lang := fs.String("lang", "", "source language preset (auto-detected if empty)")
+	ns := fs.Float64("noise-scale", -1, "override noise_scale")
+	ls := fs.Float64("length-scale", -1, "override length_scale")
+	nw := fs.Float64("noise-w", -1, "override noise_w")
+	link := fs.Bool("link-onnx", true, "symlink sibling .onnx alongside dst .onnx.json")
+	card := fs.String("model-card", "", "optional MODEL_CARD path for license purity check")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 2 {
+		return fmt.Errorf("usage: eovoice adapt [flags] <src.onnx.json> <dst.onnx.json>")
+	}
+	opts := AdaptOptions{Lang: *lang, LinkOnnx: *link, ModelCard: *card}
+	if *ns >= 0 {
+		opts.NoiseScale = ns
+	}
+	if *ls >= 0 {
+		opts.LengthScale = ls
+	}
+	if *nw >= 0 {
+		opts.NoiseW = nw
+	}
+	usedLang, inf, err := AdaptConfigFile(fs.Arg(0), fs.Arg(1), opts)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("wrote %s (preset=%s, inference=%.2f/%.2f/%.2f)\n",
+		fs.Arg(1), usedLang, inf.NoiseScale, inf.LengthScale, inf.NoiseW)
+	return nil
+}
+
+func cmdClone(args []string) error {
+	repo, _ := defaultPaths()
+	fs := flag.NewFlagSet("clone", flag.ExitOnError)
+	name := fs.String("name", "cloned-eo", "output voice name")
+	lic := fs.String("license", "CC0+MIT-VC", "license label recorded in manifest.json")
+	teacher := fs.String("teacher", "", "Esperanto teacher Piper .onnx path")
+	teacherSpk := fs.Int("teacher-speaker", -1, "optional teacher speaker_id")
+	targetWav := fs.String("target-wav", "", "target reference WAV or weighted blend 'a.wav:0.5,b.wav:0.5'")
+	targetPiper := fs.String("target-piper", "", "target Piper .onnx (even worst fits; synthesizes native ref)")
+	targetSpk := fs.Int("target-speaker", -1, "optional target Piper speaker_id")
+	targetLang := fs.String("target-lang", "", "override native language for -target-piper")
+	corpus := fs.String("corpus", filepath.Join(repo, "eval", "sentences.txt"), "Esperanto text corpus (1 line per utterance)")
+	outDir := fs.String("out", "", "output dataset directory")
+	tau := fs.Float64("tau", 0.30, "OpenVoice V2 conversion temperature (0.15-0.50)")
+	maxCER := fs.Float64("max-cer", 0.10, "maximum CER for metadata.csv acceptance gate")
+	minClr := fs.Float64("min-clarity", -2.0, "minimum HPSS clarity dB for acceptance gate")
+	limit := fs.Int("limit", 0, "max lines to synthesize (0 = all)")
+	skipScore := fs.Bool("skip-score", false, "skip Wav2Vec2 scoring (faster raw synth)")
+	force := fs.Bool("force", false, "re-synthesize even if WAV already exists")
+	workers := fs.Int("workers", 3, "parallel Python workers")
+	threads := fs.Int("threads", 4, "CPU threads per worker")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *outDir == "" {
+		return fmt.Errorf("missing -out directory")
+	}
+	wavs, weights, err := parseWeightedWavs(*targetWav)
+	if err != nil {
+		return err
+	}
+	var tSpkPtr, pSpkPtr *int
+	if *teacherSpk >= 0 {
+		tSpkPtr = teacherSpk
+	}
+	if *targetSpk >= 0 {
+		pSpkPtr = targetSpk
+	}
+
+	pool, err := NewWorkerPool(defaultWorkerConfig(*workers, *threads))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	sum, err := RunClone(pool, CloneOptions{
+		Name:            *name,
+		License:         *lic,
+		TeacherOnnx:     *teacher,
+		TeacherSpkID:    tSpkPtr,
+		TargetWavs:      wavs,
+		TargetWeights:   weights,
+		TargetPiperOnnx: *targetPiper,
+		TargetPiperSpk:  pSpkPtr,
+		TargetLang:      *targetLang,
+		CorpusPath:      *corpus,
+		OutDir:          *outDir,
+		Tau:             *tau,
+		MaxCER:          *maxCER,
+		MinClarity:      *minClr,
+		Limit:           *limit,
+		SkipScore:       *skipScore,
+		Force:           *force,
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Printf("\n[%s] teacher=%s -> target=%s (tau=%.2f)\n", sum.Name, sum.Teacher, sum.Target, sum.Tau)
+	fmt.Printf("  CER=%.1f%%  PER=%.1f%%  passed=%d/%d  F0=%.2fst  |dF0|=%.3f  spd=%.2f  clr=%+.2fdB  r=%d:%d  dur=%.1fs\n",
+		sum.CER*100, sum.PER*100, sum.PassedLines, sum.TotalLines,
+		sum.MeanF0, sum.MeanDF0, sum.MeanSpeed, sum.MeanClarity, sum.RAlv, sum.REng, sum.TotalDurSec)
+	fmt.Printf("  Dataset written to %s (metadata.csv + manifest.json)\n", *outDir)
+	return nil
+}
+
+func cmdScore(args []string) error {
+	repo, _ := defaultPaths()
+	fs := flag.NewFlagSet("score", flag.ExitOnError)
+	casesPath := fs.String("cases", filepath.Join(repo, "eval", "sentences.txt"), "evaluation sentences file")
+	spk := fs.Int("speaker-id", -1, "optional speaker_id")
+	workers := fs.Int("workers", 2, "parallel workers")
+	threads := fs.Int("threads", 4, "threads per worker")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() == 0 {
+		return fmt.Errorf("usage: eovoice score [flags] <voice.onnx> [more.onnx ...]")
+	}
+	cases, err := readCorpusLines(*casesPath, 0)
+	if err != nil {
+		return err
+	}
+	nWorkers := *workers
+	if fs.NArg() < nWorkers {
+		nWorkers = fs.NArg()
+	}
+	pool, err := NewWorkerPool(defaultWorkerConfig(nWorkers, *threads))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	var spkPtr *int
+	if *spk >= 0 {
+		spkPtr = spk
+	}
+	fmt.Printf("%-32s | %5s %5s %5s | %7s %5s %5s %6s %5s | %6s\n",
+		"voice", "CER", "PER", "pass", "F0", "|dF0|", "spd", "clr", "conf", "r")
+	fmt.Println(strings.Repeat("-", 100))
+	for _, onnx := range fs.Args() {
+		var sresp struct {
+			OK      bool   `json:"ok"`
+			Error   string `json:"error"`
+			Metrics struct {
+				CER     float64 `json:"cer"`
+				PER     float64 `json:"per"`
+				Passed  int     `json:"passed"`
+				Total   int     `json:"total"`
+				F0      float64 `json:"f0"`
+				DF0     float64 `json:"df0"`
+				Speed   float64 `json:"speed"`
+				Clarity float64 `json:"clarity"`
+				Conf    float64 `json:"conf"`
+				RAlv    int     `json:"r_alv"`
+				REng    int     `json:"r_eng"`
+			} `json:"metrics"`
+		}
+		if err := pool.Call(map[string]any{
+			"op":         "score_voice",
+			"piper":      onnx,
+			"speaker_id": spkPtr,
+			"cases":      cases,
+		}, &sresp); err != nil || !sresp.OK {
+			return fmt.Errorf("score %s: %v %s", onnx, err, sresp.Error)
+		}
+		m := sresp.Metrics
+		fmt.Printf("%-32s | %4.1f%% %4.1f%% %2d/%-2d | %5.2fst %5.3f %5.2f %+6.2f %5.3f | %3d:%-2d\n",
+			filepath.Base(onnx), m.CER*100, m.PER*100, m.Passed, m.Total,
+			m.F0, m.DF0, m.Speed, m.Clarity, m.Conf, m.RAlv, m.REng)
+	}
+	return nil
+}
+
+func cmdMenu(args []string) error {
+	fs := flag.NewFlagSet("menu", flag.ExitOnError)
+	out := fs.String("out", "", "output menu .wav path")
+	gap := fs.Float64("gap-ms", 550.0, "silence gap between clips in ms")
+	beep := fs.Bool("beep", true, "insert gentle rising separator pip before each clip")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *out == "" || fs.NArg() == 0 {
+		return fmt.Errorf("usage: eovoice menu -out <menu.wav> <a.wav> [b.wav ...]")
+	}
+	dur, err := StitchMenu(fs.Args(), *out, *gap, *beep)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("wrote %s (%.1fs, %d clips)\n", *out, dur, fs.NArg())
+	return nil
+}
+
+func cmdBatch(args []string) error {
+	fs := flag.NewFlagSet("batch", flag.ExitOnError)
+	workers := fs.Int("workers", 3, "parallel Python workers")
+	threads := fs.Int("threads", 4, "CPU threads per worker")
+	force := fs.Bool("force", false, "re-render existing cached WAVs")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 1 {
+		return fmt.Errorf("usage: eovoice batch [flags] <manifest.json>")
+	}
+	pool, err := NewWorkerPool(defaultWorkerConfig(*workers, *threads))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	return RunBatch(pool, fs.Arg(0), *force)
+}
