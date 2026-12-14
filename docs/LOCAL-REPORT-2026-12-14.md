@@ -45,3 +45,22 @@ python tools/make_eo_config.py pl_PL-darkman-medium.onnx.json eo-darkman-medium.
 python tools/scorecard.py --fonetiko piper:eo-gosia-medium.onnx piper:eo-darkman-medium.onnx
 python tools/eval_alfabeto.py --pad-mode carrier_energy piper:eo-darkman-medium.onnx
 ```
+
+## 5. Follow-up on `kredu-alfabeto-pop-eo-v021.mp4` & Hardened `--pad-short`
+- **Hardened `--pad-short` (`kredu-min-sinjorino/tools/tts/piper_worker.py`):**
+  - Now triggers **strictly on isolated single-word/single-letter inputs** (no spaces or internal punctuation, `len <= 8`), never on `"A, avo."` or `"Bo. Birdo."`.
+  - Added **duration sanity gate** (rejects trims `< max(0.14s, 50% of raw active duration)` or `> 1.4s`) and **15ms cosine fade-in/out** on sliced edges.
+  - Regression-tested on `eo-mc_speech`: `A. → 0.18s`, `Bo. → 0.27s`, `Du. → 0.25s`, `A, avo. → 1.25s`, `Bo. Birdo. → 1.73s`, `U, urbo. → 1.27s`.
+- **Two issues diagnosed in `kredu-alfabeto-pop-eo-v021.mp4`:**
+  1. **Letter chains (`"A, bo, co, ĉo, do, e, fo."` & full 28-letter chain):** Piper ran comma-separated 1-syllable names together at ~0.16–0.26s/letter (`4.7s` for all 28 letters!), causing syllable slurring/substitution (`o`/`a`). **Fix:** synthesize chains with periods (`"A. Bo. Co. Ĉo."`) or splice the already-rendered clean single-letter clips with a 200ms beat gap!
+  2. **Little onset puffs on isolated bare vowels (`A`, `E`, `U`):** Raw isolated 1-vowel synthesis produces slight initial breath aspiration (`ha`/`he`/`hu`). Hardened `--pad-short` (15ms cosine fade + single-word carrier) removes the onset puff cleanly on `mc_speech`/`darkman`.
+
+## 6. 25-Voice License-Audited European Sweep (New Discoveries)
+Audited all 64 European `medium`/`high` Piper voices; rejected 18 `lessac`/NC/unclear voices and evaluated 25 verified CC0 / Apache-2.0 / CC-BY candidates. Top new Esperanto-grade additions (presets now in `tools/make_eo_config.py`):
+
+| Voice | License | CER | PER | Pass | `F0 90-10` | Speed | `Clr dB` | `r/ɾ:ɹ` | `r+i` CER | Notes |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|
+| **`cs_CZ-kasandra-medium`** (F) | CC BY 4.0 | **3.7%** | **7.4%** | **16/16** | **9.23 st** | 5.99 s | **+4.63** | `29:0` | **0.0%** | Expressive female, `0.0%` on `r+i` & `h`! |
+| **`sl_SI-artur-medium`** (M) | CC BY 4.0 | 5.3% | 8.2% | 14/16 | **9.53 st** | **5.24 s** | -0.36 | `35:0` | 2.7% | Expressive Slovenian male |
+| **`de_DE-thorsten_emotional`** (M) | **CC0** (`rdh`) | 5.3% | 18.6% | **15/16** | 7.0–8.4 st | 6.03 s | +2.1–3.1 | `29:0` | **0.0–2.7%** | **8 acting emotions (spk 0–7)** for movie dialogue! |
+| **`uk_UA-mykyta-high`** (M) | Apache 2.0 | 6.9% | 12.1% | 14/16 | **11.59 st** | **4.69 s** | +0.54 | `34:0` | 6.8% | Human-band `11.6 st` vigor, `5.3%` `h` & `ĥ` |

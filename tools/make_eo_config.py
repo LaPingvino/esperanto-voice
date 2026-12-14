@@ -23,19 +23,28 @@ import sys
 PRESETS = {
     "pl": {"e": "ɛ", "o": "ɔ", "ɾ": "r", "ɪ": "j", "ʊ": "w"},
     "cs": {"ɾ": "r", "ɪ": "j"},
+    "sl": {"ɾ": "r", "v": "ʋ", "h": "x", "ɪ": "j", "ʊ": "u"},
     "ro": {},
     "hu": {"a": "ɑ", "e": "ɛ", "ɾ": "r", "ɪ": "j", "ʊ": "u"},
     "sk": {"ɾ": "r", "ɪ": "j", "ʊ": "u"},
+    "de": {"e": "ɛ", "ɾ": "r", "ɪ": "j", "ʊ": "u"},
+    "uk": {"ɾ": "r", "v": "β", "ɪ": "j", "ʊ": "u"},
+    "ca": {"o": "ɔ", "ɾ": "r", "ɪ": "j", "ʊ": "w"},
+    "es": {"ɪ": "j", "ʊ": "w"},
+    "nl": {"e": "ɛ", "ɾ": "r", "x": "ɣ", "ɪ": "j", "ʊ": "u"},
 }
 
 
-# Per-voice Phase-2 sweep optima (noise_scale, length_scale, noise_w).
-# Chosen from 108-config 9-axis + alphabet sweep (2026-12-14).
+# Per-voice Phase-2 & European sweep optima (noise_scale, length_scale, noise_w).
 VOICE_DEFAULTS = {
-    "gosia":     (0.20, 1.08, 0.60),  # 1.6% CER, 6.4% PER, 16/16, 8.00st, 5.80 syll/s, +8.17 dB, clean r+i
+    "gosia":     (0.20, 1.08, 0.60),  # 1.6% CER, 6.4% PER, 16/16, 8.00st, 5.80 syll/s, +8.17 dB
     "darkman":   (0.20, 1.16, 0.80),  # 2.0% CER, 7.8% PER, 16/16, 9.02st, 5.76 syll/s, -0.06 dB
-    "mc_speech": (0.35, 1.18, 0.80),  # 1.8% CER, 5.7% PER, 16/16, 14% alfCER, -0.34 dB
+    "mc_speech": (0.35, 1.18, 0.80),  # 1.8% CER, 5.7% PER, 16/16, spotless r+i & [u]
     "jirka":     (0.35, 1.02, 0.80),  # 3.5% CER, 7.9% PER, 16/16, 4.71 syll/s, +5.66 dB
+    "kasandra":  (0.25, 1.22, 0.80),  # 3.7% CER, 7.4% PER, 16/16, 9.23st, +4.63 dB, 0.0% r+i (CC BY 4.0)
+    "artur":     (0.30, 1.10, 0.80),  # 5.3% CER, 8.2% PER, 14/16, 9.53st, 5.24 syll/s (CC BY 4.0)
+    "thorsten":  (0.30, 1.12, 0.80),  # 5.3% CER, 15/16, 8 emotions (spk 0-7), CC0 rdh base
+    "mykyta":    (0.30, 1.10, 0.80),  # 6.9% CER, 14/16, 11.59st human-band vigor (Apache 2.0)
 }
 FALLBACK_INFERENCE = (0.35, 1.12, 0.80)
 
