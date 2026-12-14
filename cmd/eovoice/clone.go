@@ -148,6 +148,79 @@ func shortHash(parts ...string) string {
 	return hex.EncodeToString(h.Sum(nil))[:12]
 }
 
+// fileStamp identifies a file version (size + mtime) for cache keys, so
+// replacing a voice/wav at the same path invalidates cached embeddings
+// and reference audio instead of silently reusing the old file's.
+func fileStamp(path string) string {
+	st, err := os.Stat(path)
+	if err != nil {
+		return path + ":missing"
+	}
+	return fmt.Sprintf("%s:%d:%d", path, st.Size(), st.ModTime().UnixNano())
+}
+
+// cloneIdentity fingerprints everything that determines the rendered
+// audio. It is written to clone-identity.json before rendering; resume
+// only reuses existing WAVs when the fingerprint still matches, so a
+// re-run into the same -out with a different teacher/target/corpus/tau
+// re-renders instead of scoring stale audio under the new labels.
+type cloneIdentity struct {
+	Fingerprint string  `json:"fingerprint"`
+	Teacher     string  `json:"teacher"`
+	Target      string  `json:"target"`
+	Tau         float64 `json:"tau"`
+	Lines       int     `json:"lines"`
+	CorpusHash  string  `json:"corpus_hash"`
+}
+
+func computeCloneIdentity(opts CloneOptions, lines []string) cloneIdentity {
+	teacher := fileStamp(opts.TeacherOnnx)
+	if opts.TeacherSpkID != nil {
+		teacher += fmt.Sprintf(":spk%d", *opts.TeacherSpkID)
+	}
+	var targetParts []string
+	for i, p := range opts.TargetWavs {
+		w := 1.0
+		if i < len(opts.TargetWeights) {
+			w = opts.TargetWeights[i]
+		}
+		targetParts = append(targetParts, fmt.Sprintf("%s:%.4f", fileStamp(p), w))
+	}
+	if opts.TargetPiperOnnx != "" {
+		lang := opts.TargetLang
+		if lang == "" {
+			lang = detectPiperLangFromJSON(opts.TargetPiperOnnx)
+		}
+		spk := "none"
+		if opts.TargetPiperSpk != nil {
+			spk = strconv.Itoa(*opts.TargetPiperSpk)
+		}
+		targetParts = append(targetParts, fmt.Sprintf("piper:%s:%s:%s", fileStamp(opts.TargetPiperOnnx), lang, spk))
+	}
+	target := strings.Join(targetParts, ",")
+	corpusHash := shortHash(lines...)
+	fp := shortHash(teacher, target, corpusHash, strconv.FormatFloat(opts.Tau, 'f', -1, 64))
+	return cloneIdentity{
+		Fingerprint: fp, Teacher: teacher, Target: target,
+		Tau: opts.Tau, Lines: len(lines), CorpusHash: corpusHash,
+	}
+}
+
+// resumeAllowed reports whether existing WAVs in outDir may be reused for
+// identity: only when a stored identity matches exactly. A directory
+// with WAVs but no identity (pre-fingerprint runs) is not trusted.
+func resumeAllowed(outDir string, identity cloneIdentity) bool {
+	raw, err := os.ReadFile(filepath.Join(outDir, "clone-identity.json"))
+	if err != nil {
+		return false
+	}
+	var stored cloneIdentity
+	if json.Unmarshal(raw, &stored) != nil {
+		return false
+	}
+	return stored.Fingerprint == identity.Fingerprint
+}
+
 // parseWeightedWavs parses "a.wav" or "a.wav:0.5,b.wav:0.5".
 func parseWeightedWavs(spec string) ([]string, []float64, error) {
 	if strings.TrimSpace(spec) == "" {
@@ -215,6 +288,9 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 	if len(opts.TargetWavs) == 0 && opts.TargetPiperOnnx == "" {
 		return CloneSummary{}, fmt.Errorf("provide either -target-wav or -target-piper")
 	}
+	if opts.Tau != opts.Tau || opts.Tau > 1 { // NaN or out of range
+		return CloneSummary{}, fmt.Errorf("bad tau %v (want 0<tau<=1)", opts.Tau)
+	}
 	if opts.Tau <= 0 {
 		opts.Tau = 0.30
 	}
@@ -232,12 +308,42 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 		return CloneSummary{}, err
 	}
 
+	// Load corpus up front: the clone identity (teacher/target/corpus/tau
+	// fingerprint) decides whether existing WAVs may be resumed or must
+	// be re-rendered. Mismatch or legacy no-identity WAVs => re-render,
+	// never score stale audio under new labels.
+	lines, err := readCorpusLines(opts.CorpusPath, opts.Limit)
+	if err != nil {
+		return CloneSummary{}, err
+	}
+	if len(lines) == 0 {
+		return CloneSummary{}, fmt.Errorf("empty corpus %s", opts.CorpusPath)
+	}
+	identity := computeCloneIdentity(opts, lines)
+	forceWavs := opts.Force || !resumeAllowed(opts.OutDir, identity)
+	if forceWavs && !opts.Force {
+		if entries, err := os.ReadDir(wavDir); err == nil {
+			for _, e := range entries {
+				name := e.Name()
+				if strings.HasSuffix(name, ".wav") && len(name) > 4 {
+					if _, err := strconv.Atoi(strings.TrimSuffix(name, ".wav")); err == nil {
+						_ = os.Remove(filepath.Join(wavDir, name))
+					}
+				}
+			}
+		}
+	}
+	idRaw, _ := json.MarshalIndent(identity, "", "  ")
+	if err := os.WriteFile(filepath.Join(opts.OutDir, "clone-identity.json"), append(idRaw, '\n'), 0o644); err != nil {
+		return CloneSummary{}, err
+	}
+
 	// 1. Extract (or reuse cached) source speaker embedding from Esperanto teacher.
 	tSpkKey := "none"
 	if opts.TeacherSpkID != nil {
 		tSpkKey = strconv.Itoa(*opts.TeacherSpkID)
 	}
-	srcKey := shortHash("src", opts.TeacherOnnx, tSpkKey)
+	srcKey := shortHash("src", fileStamp(opts.TeacherOnnx), tSpkKey)
 	srcRefWav := filepath.Join(opts.CacheDir, "src_ref_"+srcKey+".wav")
 	srcSE := filepath.Join(opts.CacheDir, "src_se_"+srcKey+".pt")
 	if _, err := os.Stat(srcSE); err != nil || opts.Force {
@@ -286,7 +392,7 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 		if opts.TargetPiperSpk != nil {
 			pSpkKey = strconv.Itoa(*opts.TargetPiperSpk)
 		}
-		pKey := shortHash("tgt_piper", opts.TargetPiperOnnx, pSpkKey, lang)
+		pKey := shortHash("tgt_piper", fileStamp(opts.TargetPiperOnnx), pSpkKey, lang)
 		tgtRefWav := filepath.Join(opts.CacheDir, "tgt_ref_"+pKey+".wav")
 		if _, err := os.Stat(tgtRefWav); err != nil || opts.Force {
 			var sresp struct {
@@ -314,7 +420,10 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 		}
 	}
 
-	tgtKeyParts := append([]string{"tgt"}, tgtWavs...)
+	tgtKeyParts := []string{"tgt"}
+	for _, p := range tgtWavs {
+		tgtKeyParts = append(tgtKeyParts, fileStamp(p))
+	}
 	for _, w := range tgtWeights {
 		tgtKeyParts = append(tgtKeyParts, fmt.Sprintf("%.4f", w))
 	}
@@ -334,14 +443,7 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 		}
 	}
 
-	// 3. Load corpus and fan out voice conversion + scorecard gating across the worker pool.
-	lines, err := readCorpusLines(opts.CorpusPath, opts.Limit)
-	if err != nil {
-		return CloneSummary{}, err
-	}
-	if len(lines) == 0 {
-		return CloneSummary{}, fmt.Errorf("empty corpus %s", opts.CorpusPath)
-	}
+	// 3. Fan out voice conversion + scorecard gating across the worker pool.
 
 	utts := make([]ClonedUtterance, len(lines))
 	errs := make([]error, len(lines))
@@ -358,8 +460,9 @@ func RunClone(pool *WorkerPool, opts CloneOptions) (CloneSummary, error) {
 			id := fmt.Sprintf("%04d", idx+1)
 			outWav := filepath.Join(wavDir, id+".wav")
 
-			// Resume support: if WAV exists and not Force, just score it.
-			if !opts.Force {
+			// Resume support: reuse only identity-verified WAVs (forceWavs
+			// is set on -force, identity mismatch, or legacy directories).
+			if !forceWavs {
 				if st, err := os.Stat(outWav); err == nil && st.Size() > 1000 {
 					if opts.SkipScore {
 						w, _ := ReadWAV(outWav)

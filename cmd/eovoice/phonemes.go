@@ -61,11 +61,86 @@ func LoadPiperConfig(path string) (*PiperConfig, error) {
 		return nil, fmt.Errorf("%s: missing phoneme_id_map", path)
 	}
 	for _, sym := range []string{"_", "^", "$"} {
-		if _, ok := cfg.PhonemeIDMap[sym]; !ok {
-			return nil, fmt.Errorf("%s: phoneme_id_map missing %q (PAD/BOS/EOS)", path, sym)
+		if len(cfg.PhonemeIDMap[sym]) == 0 {
+			return nil, fmt.Errorf("%s: phoneme_id_map missing/empty %q (PAD/BOS/EOS)", path, sym)
 		}
 	}
+	// Fill absent inference fields with Piper defaults (noise 0.667,
+	// length 1.0, noise_w 0.8) instead of silently using zero scales.
+	// Explicitly present fields (including noise_scale 0) are kept.
+	infRaw, _ := cfg.raw["inference"].(map[string]any)
+	if _, ok := infRaw["noise_scale"]; !ok {
+		cfg.Inference.NoiseScale = 0.667
+	}
+	if _, ok := infRaw["length_scale"]; !ok {
+		cfg.Inference.LengthScale = 1.0
+	}
+	if _, ok := infRaw["noise_w"]; !ok {
+		cfg.Inference.NoiseW = 0.8
+	}
+	if cfg.Inference.LengthScale <= 0 || cfg.Inference.NoiseScale < 0 || cfg.Inference.NoiseW < 0 {
+		return nil, fmt.Errorf("%s: bad inference scales %+v", path, cfg.Inference)
+	}
 	return &cfg, nil
+}
+
+// nfdDecompose maps precomposed Latin letters to base + combining mark
+// (Unicode NFD), covering Latin-1 and Latin Extended-A letters that can
+// reach the phoneme encoder. Piper phoneme maps are NFD; without this a
+// precomposed "ã" (U+00E3) is reported missing where Piper encodes
+// "a" + U+0303. Zero-dep Go has no unicode/norm, hence the table.
+var nfdDecompose = map[rune][]string{}
+
+func init() {
+	// Combining marks: grave 0300 acute 0301 circumflex 0302 tilde 0303
+	// macron 0304 breve 0306 dot 0307 diaeresis 0308 ring 030A double
+	// acute 030B caron 030C cedilla 0327 ogonek 0328.
+	groups := []struct {
+		mark  string
+		pairs string // precomposed,base,... as runes
+	}{
+		{"\u0300", "ÀAÈEÌIÒOÙUàaèeìiòoùu"},
+		{"\u0301", "ÁAÉEÍIÓOÚUÝYáaéeíióoúuýyĆCćcĹLĺlŃNńnŔRŕrŚSśsŹZźz"},
+		{"\u0302", "ÂAÊEÎIÔOÛUâaêeîiôoûuĈCĉcĜGĝgĤHĥhĴJĵjŜSŝsŶYŷy"},
+		{"\u0303", "ÃAÑNÕOãañnõoĨIĩiŨUũu"},
+		{"\u0308", "ÄAËEÏIÖOÜUŸYäaëeïiöoüuÿy"},
+		{"\u030a", "ÅAåaŮUůu"},
+		{"\u0327", "ÇCçcĢGģgĶKķkĻLļlŅNņnŖRŗrŞSşsŢTţt"},
+		{"\u0304", "ĀAāaĒEēeĪIīiŌOōoŪUūu"},
+		{"\u0306", "ĂAăaĔEĕeĞGğgĬIĭiŎOŏoŬUŭu"},
+		{"\u0328", "ĄAąaĘEęeĮIįiŲUųu"},
+		{"\u0307", "ĊCċcĖEėeĠGġgİIŻZżz"},
+		{"\u030c", "ČCčcĎDďdĚEěeĽLľlŇNňnŘRřrŠSšsŤTťtŽZžz"},
+		{"\u030b", "ŐOőoŰUűu"},
+	}
+	for _, g := range groups {
+		r := []rune(g.pairs)
+		for i := 0; i+1 < len(r); i += 2 {
+			nfdDecompose[r[i]] = []string{string(r[i+1]), g.mark}
+		}
+	}
+}
+
+// normalizeNFD expands precomposed phonemes that are absent from the map
+// into base + combining mark. Phonemes present as-is (including merged
+// clusters) are left untouched.
+func (c *PiperConfig) normalizeNFD(phones []string) []string {
+	out := make([]string, 0, len(phones))
+	for _, p := range phones {
+		if _, ok := c.PhonemeIDMap[p]; ok {
+			out = append(out, p)
+			continue
+		}
+		r := []rune(p)
+		if len(r) == 1 {
+			if dec, ok := nfdDecompose[r[0]]; ok {
+				out = append(out, dec...)
+				continue
+			}
+		}
+		out = append(out, p)
+	}
+	return out
 }
 
 // MergeClusters is piper's _merge_known_vowel_clusters: greedy longest
@@ -106,6 +181,7 @@ func MergeClusters(phones []string, clusters [][]string) []string {
 // Phonemes absent from the map are skipped and reported in missing
 // (deduplicated, first-seen order) instead of only logged.
 func (c *PiperConfig) PhonemesToIDs(phones []string) (ids []int, missing []string) {
+	phones = c.normalizeNFD(phones)
 	seen := map[string]bool{}
 	ids = append(ids, c.PhonemeIDMap["^"]...)
 	ids = append(ids, c.PhonemeIDMap["_"]...)
@@ -128,7 +204,7 @@ func (c *PiperConfig) PhonemesToIDs(phones []string) (ids []int, missing []strin
 // EncodePhonemes merges clusters then encodes: the full exact front-end
 // given bridge phonemes (one codepoint per element, NFD).
 func (c *PiperConfig) EncodePhonemes(phones []string) (merged []string, ids []int, missing []string) {
-	merged = MergeClusters(phones, c.VowelClusters)
+	merged = MergeClusters(c.normalizeNFD(phones), c.VowelClusters)
 	ids, missing = c.PhonemesToIDs(merged)
 	return merged, ids, missing
 }
@@ -176,12 +252,18 @@ type PiperONNXInputs struct {
 }
 
 func (c *PiperConfig) ONNXInputs(ids []int, speakerID *int) PiperONNXInputs {
+	inf := c.Inference
+	if inf == (InferenceParams{}) {
+		inf = InferenceParams{NoiseScale: 0.667, LengthScale: 1.0, NoiseW: 0.8}
+	} else if inf.LengthScale <= 0 {
+		inf.LengthScale = 1.0
+	}
 	in := PiperONNXInputs{
 		InputLengths: []int64{int64(len(ids))},
 		Scales: []float32{
-			float32(c.Inference.NoiseScale),
-			float32(c.Inference.LengthScale),
-			float32(c.Inference.NoiseW),
+			float32(inf.NoiseScale),
+			float32(inf.LengthScale),
+			float32(inf.NoiseW),
 		},
 	}
 	in.Input = make([]int64, len(ids))

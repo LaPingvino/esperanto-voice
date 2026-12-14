@@ -5,6 +5,7 @@ import (
 	"math/cmplx"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -207,5 +208,195 @@ func TestPiperONNXInputs(t *testing.T) {
 	spk := 2
 	if in = cfg.ONNXInputs([]int{1}, &spk); in.SID[0] != 2 {
 		t.Fatalf("sid %v", in.SID)
+	}
+}
+
+// --- Audit 8b87243 regression tests ---
+
+func TestParseTausRejectsNaNAndDupes(t *testing.T) {
+	for _, spec := range []string{"nan", "NaN", "inf", "0.25,0.25", "0.15,,0.25", "-0.1"} {
+		if _, err := ParseTaus(spec); err == nil {
+			t.Fatalf("ParseTaus(%q) should error", spec)
+		}
+	}
+	if tauDirName(0.151) == tauDirName(0.154) {
+		t.Fatal("nearby taus must not share a directory")
+	}
+}
+
+func TestSweepScoreCERDominates(t *testing.T) {
+	// Audit counterexample: worse CER must not win on passes/clarity.
+	ranked := RankSweep([]SweepResult{
+		{Tau: 0.15, CER: 0.049, Clarity: 6, Passed: 16, Total: 16},
+		{Tau: 0.25, CER: 0.040, Clarity: -6, Passed: 0, Total: 16},
+	})
+	if ranked[0].Tau != 0.25 {
+		t.Fatalf("CER 4.0%% should beat 4.9%% despite clarity/passes, got tau=%v", ranked[0].Tau)
+	}
+}
+
+func TestWeightedGeometricMeanF0(t *testing.T) {
+	got, err := weightedGeometricMeanF0([]float64{100, 200}, []float64{1, 1})
+	if err != nil || math.Abs(got-math.Sqrt(20000)) > 0.01 {
+		t.Fatalf("blend f0=%v err=%v", got, err)
+	}
+	got, _ = weightedGeometricMeanF0([]float64{0, 200}, []float64{3, 1})
+	if math.Abs(got-200) > 0.01 {
+		t.Fatalf("unvoiced ref skipped, got %v", got)
+	}
+	if _, err := weightedGeometricMeanF0([]float64{100}, []float64{math.NaN()}); err == nil {
+		t.Fatal("NaN weight should error")
+	}
+}
+
+func TestCloneIdentityResumeGate(t *testing.T) {
+	dir := t.TempDir()
+	lines := []string{"Saluton.", "Kiel vi fartas?"}
+	opts := CloneOptions{TeacherOnnx: "/x/eo-gosia.onnx", TargetWavs: []string{"/y/ref.wav"}, Tau: 0.25}
+	id := computeCloneIdentity(opts, lines)
+	if resumeAllowed(dir, id) {
+		t.Fatal("no identity file: resume must not be allowed")
+	}
+	raw := []byte(`{"fingerprint":"` + id.Fingerprint + `"}`)
+	if err := os.WriteFile(filepath.Join(dir, "clone-identity.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !resumeAllowed(dir, id) {
+		t.Fatal("matching identity should allow resume")
+	}
+	opts.Tau = 0.35
+	if resumeAllowed(dir, computeCloneIdentity(opts, lines)) {
+		t.Fatal("different tau must not resume stale audio")
+	}
+	opts.Tau = 0.25
+	opts.TeacherOnnx = "/x/eo-darkman.onnx"
+	if resumeAllowed(dir, computeCloneIdentity(opts, lines)) {
+		t.Fatal("different teacher must not resume stale audio")
+	}
+}
+
+func TestDistillRejectsDupEscapeAndManifestLicense(t *testing.T) {
+	mk := func(t *testing.T, meta, manifest string) string {
+		dir := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(dir, "wavs"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range []string{"0001", "0002"} {
+			if err := WriteWAV(filepath.Join(dir, "wavs", id+".wav"), sineWAV(22050, 150, 1.0)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.WriteFile(filepath.Join(dir, "metadata.csv"), []byte(meta), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if manifest != "" {
+			if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(manifest), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return dir
+	}
+	if _, err := LoadDistillDataset(mk(t, "0001|A.\n0001|B.\n", "")); err == nil {
+		t.Fatal("duplicate id should error")
+	}
+	if _, err := LoadDistillDataset(mk(t, "../../x|A.\n0002|B.\n", "")); err == nil {
+		t.Fatal("path-escape id should error")
+	}
+	// Renamed lessac-derived dataset: manifest must still trip the guard.
+	ds := mk(t, "0001|A.\n0002|B.\n", `{"name":"renamed-eo","license":"CC0","teacher":"eo-gosia.onnx","target":"en_US-lessac-medium.onnx"}`)
+	if _, err := RunDistill(DistillOptions{DatasetDir: ds, OutDir: filepath.Join(t.TempDir(), "o"), Name: "renamed-eo"}); err == nil {
+		t.Fatal("manifest lessac target should be rejected")
+	}
+	// One utterance: no val split possible, must error not succeed empty.
+	one := mk(t, "0001|A.\n", "")
+	if _, err := RunDistill(DistillOptions{DatasetDir: one, OutDir: filepath.Join(t.TempDir(), "o"), Name: "one-eo"}); err == nil {
+		t.Fatal("single utterance should error (empty val)")
+	}
+	// Plan on disk lists itself; exec placeholders are shell-quoted.
+	ds2 := mk(t, "0001|A.\n0002|B.\n", "")
+	out := filepath.Join(t.TempDir(), "o")
+	plan, err := RunDistill(DistillOptions{DatasetDir: ds2, OutDir: out, Name: "a'b; rm -rf /"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(out, "distill-plan.json"))
+	if !strings.Contains(string(raw), "distill-plan.json") {
+		t.Fatal("on-disk plan should list itself in files")
+	}
+	if strings.Contains(plan.RenderedCmd, "a'b; rm") {
+		t.Fatalf("name not shell-quoted: %s", plan.RenderedCmd)
+	}
+}
+
+func TestF0StrongSecondHarmonic(t *testing.T) {
+	sr := 22050
+	s := make([]float32, sr)
+	for i := range s {
+		tsec := float64(i) / float64(sr)
+		// Fundamental 110 Hz with 2nd harmonic 20 dB (10x) above it.
+		s[i] = float32(0.05*math.Sin(2*math.Pi*110*tsec) + 0.5*math.Sin(2*math.Pi*220*tsec))
+	}
+	got := EstimateF0Median(WAV{SampleRate: sr, Samples: s})
+	if math.Abs(got-110)/110 > 0.03 {
+		t.Fatalf("f0=%.1f want ~110 (not octave-up 220)", got)
+	}
+}
+
+func TestSpectrogramExactAndTooShort(t *testing.T) {
+	// Constant signal, periodic Hann: bin0 = sum(hann) = n/2, bin1 = n/4.
+	y := make([]float32, 64)
+	for i := range y {
+		y[i] = 1
+	}
+	spec, err := Spectrogram(y, 8, 4, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(float64(spec[0][0])-4) > 1e-3 || math.Abs(float64(spec[1][0])-2) > 1e-3 {
+		t.Fatalf("exact bins: bin0=%v bin1=%v want 4/2", spec[0][0], spec[1][0])
+	}
+	if _, err := Spectrogram(make([]float32, 100), 1024, 256, 1024); err == nil {
+		t.Fatal("too-short signal should error, not fabricate a frame")
+	}
+	if _, err := reflectPad(make([]float32, 10), 10); err == nil {
+		t.Fatal("pad >= len should error")
+	}
+}
+
+func TestPhonemeNFDAndConfigDefaults(t *testing.T) {
+	cfg := &PiperConfig{PhonemeIDMap: map[string][]int{
+		"_": {0}, "^": {1}, "$": {2}, "a": {14}, "\u0303": {99},
+	}}
+	_, ids, missing := cfg.EncodePhonemes([]string{"ã"}) // U+00E3 precomposed
+	if len(missing) != 0 {
+		t.Fatalf("precomposed ã missing %v", missing)
+	}
+	want := []int{1, 0, 14, 0, 99, 0, 2}
+	if len(ids) != len(want) {
+		t.Fatalf("ids %v want %v", ids, want)
+	}
+	for i := range want {
+		if ids[i] != want[i] {
+			t.Fatalf("ids %v want %v", ids, want)
+		}
+	}
+	// Empty PAD slice and missing inference in a config file.
+	dir := t.TempDir()
+	bad := filepath.Join(dir, "bad.onnx.json")
+	_ = os.WriteFile(bad, []byte(`{"phoneme_id_map":{"_":[],"^":[1],"$":[2]}}`), 0o644)
+	if _, err := LoadPiperConfig(bad); err == nil {
+		t.Fatal("empty PAD ids should error")
+	}
+	good := filepath.Join(dir, "good.onnx.json")
+	_ = os.WriteFile(good, []byte(`{"phoneme_id_map":{"_":[0],"^":[1],"$":[2],"a":[14]}}`), 0o644)
+	loaded, err := LoadPiperConfig(good)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Inference != (InferenceParams{0.667, 1.0, 0.8}) {
+		t.Fatalf("inference defaults %+v", loaded.Inference)
+	}
+	if in := (&PiperConfig{}).ONNXInputs([]int{1}, nil); in.Scales[1] != 1.0 {
+		t.Fatalf("zero-config scales %v", in.Scales)
 	}
 }

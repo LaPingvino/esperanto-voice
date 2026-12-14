@@ -88,6 +88,20 @@ with libespeak-ng bridge phonemes. `sweep-tau`/`distill -exec` likewise
 need the worker/trainer machine for end-to-end runs; their routing,
 ranking, validation and split logic are unit-tested.
 
+**Audit fixes 2026-12-14 (Muĉjo, post-8b87243):** clone resume is now
+gated on `clone-identity.json` (teacher/target/corpus/tau fingerprint;
+mismatch or legacy dirs re-render, never score stale audio); sweep tau
+dirs/filenames keep full precision, NaN/dupe taus rejected, ranking
+weights can't overturn a CER gap, blended targets route on weighted
+geometric-mean F0; distill rejects duplicate/traversal ids, checks the
+dataset manifest against the license guard, errors on empty val, and
+shell-quotes `-exec` placeholders; F0 does parabolic interpolation with
+a tight octave guard; spectrogram errors on too-short signals;
+phoneme encoder NFD-expands precomposed input and Piper inference
+defaults fill absent fields; export `--verify` uses fresh
+different-length inputs with distinct src/tgt embeddings and checkpoint
+key mismatch fails unless `--allow-partial-checkpoint`.
+
 If you want to push `eovoice` to a **true full-Go** factory that saturates all 16 threads with zero Python overhead at inference time:
 
 1. **Export OpenVoice V2 to ONNX + call from Go (`onnxruntime_go`):**

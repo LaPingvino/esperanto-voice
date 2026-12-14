@@ -49,20 +49,60 @@ func ParseTeachers(spec string) ([]TeacherCandidate, error) {
 }
 
 // ParseTaus parses "0.15,0.25,0.35"; empty means the roadmap default grid.
+// NaN/Inf and duplicates are rejected: NaN would slip past range checks
+// into the worker JSON, and a duplicate tau would clone twice into the
+// same output directory.
 func ParseTaus(spec string) ([]float64, error) {
 	if strings.TrimSpace(spec) == "" {
 		return []float64{0.15, 0.25, 0.35}, nil
 	}
 	var out []float64
+	seen := map[float64]bool{}
 	for _, p := range strings.Split(spec, ",") {
 		v, err := strconv.ParseFloat(strings.TrimSpace(p), 64)
-		if err != nil || v <= 0 || v > 1 {
+		if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v <= 0 || v > 1 {
 			return nil, fmt.Errorf("bad tau %q (want 0<tau<=1)", p)
 		}
+		if seen[v] {
+			return nil, fmt.Errorf("duplicate tau %q", p)
+		}
+		seen[v] = true
 		out = append(out, v)
 	}
 	sort.Float64s(out)
 	return out, nil
+}
+
+// tauDirName names a sweep run directory with full tau precision, so
+// nearby taus (0.151 vs 0.154) never collide in one directory.
+func tauDirName(tau float64) string {
+	return "tau-" + strconv.FormatFloat(tau, 'f', -1, 64)
+}
+
+// weightedGeometricMeanF0 combines per-reference F0 estimates for a
+// blended target. Geometric (log-domain) because pitch perception and
+// teacher routing are in semitones. Non-positive estimates (unvoiced
+// reference) are skipped; 0 if none are usable.
+func weightedGeometricMeanF0(f0s, weights []float64) (float64, error) {
+	var sum, wsum float64
+	for i, f0 := range f0s {
+		w := 1.0
+		if i < len(weights) {
+			w = weights[i]
+		}
+		if math.IsNaN(w) || math.IsInf(w, 0) || w < 0 {
+			return 0, fmt.Errorf("bad target weight %v", w)
+		}
+		if f0 <= 0 || w == 0 {
+			continue
+		}
+		sum += w * math.Log(f0)
+		wsum += w
+	}
+	if wsum == 0 {
+		return 0, nil
+	}
+	return math.Exp(sum / wsum), nil
 }
 
 // SelectTeacher returns the candidate whose F0 is closest to targetF0 in
@@ -100,15 +140,18 @@ type SweepResult struct {
 }
 
 // SweepScore ranks runs: CER dominates (intelligibility first), clarity
-// breaks near-ties. 1 CER point (0.01) outweighs ~10 dB of clarity, so a
-// hazier-but-cleaner-reading run still wins; passed fraction is a final
-// nudge. Documented here so leaderboard order is never magic.
+// and passed fraction only break near-ties. The weights are sized so the
+// tie-breakers cannot overturn a real CER gap: 10 dB of clarity is worth
+// 0.005 (half a CER point) and a full passed-fraction swing 0.001, so a
+// run 1 CER point worse can never win on clarity+passes combined unless
+// clarity differs by >18 dB. Documented here so leaderboard order is
+// never magic.
 func SweepScore(cer, clarity float64, passed, total int) float64 {
 	passFrac := 0.0
 	if total > 0 {
 		passFrac = float64(passed) / float64(total)
 	}
-	return cer - 0.001*clarity - 0.01*passFrac
+	return cer - 0.0005*clarity - 0.001*passFrac
 }
 
 func RankSweep(results []SweepResult) []SweepResult {
@@ -144,7 +187,9 @@ func measureF0Synth(pool *WorkerPool, cacheDir, key, onnx, lang string) (float64
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		return 0, err
 	}
-	wavPath := filepath.Join(cacheDir, "f0_"+key+".wav")
+	// Stamp the voice file into the cache name: replacing the .onnx at the
+	// same path must not reuse the old voice's reference audio.
+	wavPath := filepath.Join(cacheDir, "f0_"+key+"_"+shortHash(fileStamp(onnx))+".wav")
 	if _, err := os.Stat(wavPath); err != nil {
 		text := NativeRefText[lang]
 		if text == "" {
@@ -181,16 +226,27 @@ func RunSweepTau(pool *WorkerPool, opts SweepOptions) ([]SweepResult, error) {
 		return nil, err
 	}
 
-	// Target F0: direct from reference WAV, or synth native ref for Piper.
-	var targetF0 float64
-	switch {
-	case len(opts.TargetWavs) > 0:
-		w, err := ReadWAV(opts.TargetWavs[0])
+	// Target F0: from every reference WAV (weighted, for blends) and/or a
+	// synthesized native ref for a Piper target. Clone combines wav and
+	// Piper targets into one blended embedding, so routing must too —
+	// never silently route on the first wav alone.
+	if len(opts.TargetWavs) == 0 && opts.TargetPiper == "" {
+		return nil, fmt.Errorf("sweep: provide -target-wav or -target-piper")
+	}
+	var f0s, f0Weights []float64
+	for i, p := range opts.TargetWavs {
+		w, err := ReadWAV(p)
 		if err != nil {
 			return nil, err
 		}
-		targetF0 = EstimateF0Median(w)
-	case opts.TargetPiper != "":
+		f0s = append(f0s, EstimateF0Median(w))
+		weight := 1.0
+		if i < len(opts.TargetWeights) {
+			weight = opts.TargetWeights[i]
+		}
+		f0Weights = append(f0Weights, weight)
+	}
+	if opts.TargetPiper != "" {
 		lang := opts.TargetLang
 		if lang == "" {
 			lang = detectPiperLangFromJSON(opts.TargetPiper)
@@ -199,9 +255,12 @@ func RunSweepTau(pool *WorkerPool, opts SweepOptions) ([]SweepResult, error) {
 		if err != nil {
 			return nil, err
 		}
-		targetF0 = f0
-	default:
-		return nil, fmt.Errorf("sweep: provide -target-wav or -target-piper")
+		f0s = append(f0s, f0)
+		f0Weights = append(f0Weights, 1.0)
+	}
+	targetF0, err := weightedGeometricMeanF0(f0s, f0Weights)
+	if err != nil {
+		return nil, err
 	}
 
 	// Teacher F0s (cached synth + Go estimate), then route.
@@ -220,7 +279,7 @@ func RunSweepTau(pool *WorkerPool, opts SweepOptions) ([]SweepResult, error) {
 
 	var results []SweepResult
 	for _, tau := range opts.Taus {
-		outDir := filepath.Join(opts.OutDir, fmt.Sprintf("tau-%.2f", tau))
+		outDir := filepath.Join(opts.OutDir, tauDirName(tau))
 		sum, err := RunClone(pool, CloneOptions{
 			Name:            opts.Name,
 			License:         opts.License,
@@ -239,14 +298,14 @@ func RunSweepTau(pool *WorkerPool, opts SweepOptions) ([]SweepResult, error) {
 			Force:           opts.Force,
 		})
 		if err != nil {
-			return results, fmt.Errorf("tau %.2f: %w", tau, err)
+			return results, fmt.Errorf("tau %g: %w", tau, err)
 		}
 		results = append(results, SweepResult{
 			Teacher: teacher.Name, Tau: tau, OutDir: outDir,
 			CER: sum.CER, PER: sum.PER, Clarity: sum.MeanClarity,
 			Passed: sum.PassedLines, Total: sum.TotalLines,
 		})
-		fmt.Printf("  tau=%.2f CER=%.1f%% PER=%.1f%% clr=%+.2fdB passed=%d/%d\n",
+		fmt.Printf("  tau=%g CER=%.1f%% PER=%.1f%% clr=%+.2fdB passed=%d/%d\n",
 			tau, sum.CER*100, sum.PER*100, sum.MeanClarity, sum.PassedLines, sum.TotalLines)
 	}
 	ranked := RankSweep(results)
@@ -263,14 +322,14 @@ func RunSweepTau(pool *WorkerPool, opts SweepOptions) ([]SweepResult, error) {
 	var b strings.Builder
 	b.WriteString("rank\tteacher\ttau\tcer\tper\tclarity_db\tpassed\ttotal\tscore\tout_dir\n")
 	for i, r := range ranked {
-		fmt.Fprintf(&b, "%d\t%s\t%.2f\t%.4f\t%.4f\t%.2f\t%d\t%d\t%.4f\t%s\n",
+		fmt.Fprintf(&b, "%d\t%s\t%g\t%.4f\t%.4f\t%.2f\t%d\t%d\t%.4f\t%s\n",
 			i+1, r.Teacher, r.Tau, r.CER, r.PER, r.Clarity, r.Passed, r.Total, r.Score, r.OutDir)
 	}
 	if err := os.WriteFile(filepath.Join(opts.OutDir, "leaderboard.tsv"), []byte(b.String()), 0o644); err != nil {
 		return ranked, err
 	}
 	if len(ranked) > 0 {
-		fmt.Printf("sweep winner: teacher=%s tau=%.2f (CER=%.1f%% clr=%+.2fdB) -> scale up with eovoice clone -tau %.2f\n",
+		fmt.Printf("sweep winner: teacher=%s tau=%g (CER=%.1f%% clr=%+.2fdB) -> scale up with eovoice clone -tau %g\n",
 			ranked[0].Teacher, ranked[0].Tau, ranked[0].CER*100, ranked[0].Clarity, ranked[0].Tau)
 	}
 	return ranked, nil

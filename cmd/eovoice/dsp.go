@@ -55,12 +55,18 @@ func HannWindow(n int) []float64 {
 	return w
 }
 
-func reflectPad(y []float32, pad int) []float32 {
-	if pad <= 0 || len(y) < 2 {
-		return append([]float32(nil), y...)
+// reflectPad mirrors torch F.pad(mode="reflect"): pad must be smaller
+// than the signal length. It errors instead of silently capping the pad
+// (which would fabricate a spectrogram torch would refuse to compute).
+func reflectPad(y []float32, pad int) ([]float32, error) {
+	if pad < 0 {
+		return nil, fmt.Errorf("reflectPad: negative pad %d", pad)
+	}
+	if pad == 0 {
+		return append([]float32(nil), y...), nil
 	}
 	if pad >= len(y) {
-		pad = len(y) - 1
+		return nil, fmt.Errorf("reflectPad: pad %d >= signal length %d", pad, len(y))
 	}
 	out := make([]float32, 0, len(y)+2*pad)
 	for i := pad; i >= 1; i-- {
@@ -70,7 +76,7 @@ func reflectPad(y []float32, pad int) []float32 {
 	for i := len(y) - 2; i >= len(y)-1-pad; i-- {
 		out = append(out, y[i])
 	}
-	return out
+	return out, nil
 }
 
 // Spectrogram mirrors OpenVoice/VITS spectrogram_torch(center=False):
@@ -89,13 +95,14 @@ func Spectrogram(y []float32, filterLength, hopLength, winLength int) ([][]float
 	if len(y) == 0 {
 		return nil, fmt.Errorf("spectrogram: empty signal")
 	}
-	padded := reflectPad(y, (filterLength-hopLength)/2)
-	frames := 0
-	if len(padded) >= filterLength {
-		frames = 1 + (len(padded)-filterLength)/hopLength
-	} else {
-		frames = 1 // zero-pad a too-short signal into one frame
+	padded, err := reflectPad(y, (filterLength-hopLength)/2)
+	if err != nil {
+		return nil, fmt.Errorf("spectrogram: signal too short: %w", err)
 	}
+	if len(padded) < filterLength {
+		return nil, fmt.Errorf("spectrogram: padded signal %d shorter than filter_length %d", len(padded), filterLength)
+	}
+	frames := 1 + (len(padded)-filterLength)/hopLength
 	win := HannWindow(winLength)
 	winOff := (filterLength - winLength) / 2
 	bins := filterLength/2 + 1
@@ -208,26 +215,61 @@ func EstimateF0Median(w WAV) float64 {
 		if energy/float64(frame) < 1e-5 { // ~ -50 dBFS RMS gate
 			continue
 		}
-		bestLag, bestCorr := 0, 0.0
+		// Normalized autocorrelation per lag.
+		corrs := make([]float64, maxLag+2)
+		maxCorr := 0.0
 		for lag := minLag; lag <= maxLag; lag++ {
-			var num, den float64
+			var num, denA, denB float64
 			for i := 0; i+lag < frame; i++ {
 				num += x[i] * x[i+lag]
-				den += x[i] * x[i]
+				denA += x[i] * x[i]
+				denB += x[i+lag] * x[i+lag]
 			}
-			if den <= 0 {
+			if denA <= 0 || denB <= 0 {
 				continue
 			}
-			corr := num / den
-			// Prefer the shortest lag within 2% of the best (octave guard).
-			if corr > bestCorr*1.02 {
-				bestCorr, bestLag = corr, lag
+			corrs[lag] = num / math.Sqrt(denA*denB)
+			if corrs[lag] > maxCorr {
+				maxCorr = corrs[lag]
 			}
 		}
-		if bestLag > 0 && bestCorr > 0.55 {
-			// Parabolic interpolation around the peak lag.
-			f0s = append(f0s, sr/float64(bestLag))
+		if maxCorr <= 0.55 {
+			continue
 		}
+		// Octave guard: take the shortest local peak that is nearly as
+		// strong as the global maximum. The threshold must be tight
+		// (99%): with a 2nd harmonic 20 dB above the fundamental, the
+		// half-period correlation is already ~98% of the true-period
+		// peak, and a looser guard reports double the F0.
+		bestLag := 0
+		for lag := minLag; lag <= maxLag; lag++ {
+			if corrs[lag] < 0.99*maxCorr {
+				continue
+			}
+			if lag > minLag && corrs[lag] < corrs[lag-1] {
+				continue // not a local peak
+			}
+			if lag < maxLag && corrs[lag] < corrs[lag+1] {
+				continue
+			}
+			bestLag = lag
+			break
+		}
+		if bestLag == 0 {
+			continue
+		}
+		// Parabolic interpolation around the peak lag for sub-sample F0.
+		lagF := float64(bestLag)
+		if bestLag > minLag && bestLag < maxLag {
+			a, b, c := corrs[bestLag-1], corrs[bestLag], corrs[bestLag+1]
+			if den := a - 2*b + c; den != 0 {
+				shift := 0.5 * (a - c) / den
+				if shift > -1 && shift < 1 {
+					lagF += shift
+				}
+			}
+		}
+		f0s = append(f0s, sr/lagF)
 	}
 	if len(f0s) == 0 {
 		return 0

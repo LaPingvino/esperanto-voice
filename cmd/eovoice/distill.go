@@ -57,7 +57,7 @@ type DistillPlan struct {
 
 const defaultTrainCmdTemplate = "# REVIEW ME: point at your Piper/PAS-VITS trainer, e.g.\n" +
 	"# python -m piper_train --dataset-dir {dataset} --output-dir {out} --voice-name {name}\n" +
-	"echo 'distill: no trainer configured; dataset prepared in {out}'"
+	"echo distill: no trainer configured; dataset prepared in {out}"
 
 // LoadDistillDataset reads metadata.csv (id|text) and validates every wav.
 func LoadDistillDataset(dir string) ([]DistillUtterance, error) {
@@ -67,6 +67,7 @@ func LoadDistillDataset(dir string) ([]DistillUtterance, error) {
 	}
 	defer f.Close()
 	var utts []DistillUtterance
+	seen := map[string]bool{}
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 1024*1024), 1024*1024)
 	for sc.Scan() {
@@ -79,6 +80,15 @@ func LoadDistillDataset(dir string) ([]DistillUtterance, error) {
 			return nil, fmt.Errorf("metadata.csv: bad line %q (want id|text)", line)
 		}
 		id = strings.TrimSpace(id)
+		// IDs become paths under wavs/: reject traversal/separators, and
+		// duplicates (same wav in train and val is leakage).
+		if id == "" || id != filepath.Base(id) || strings.ContainsAny(id, `/\`) || id == "." || id == ".." {
+			return nil, fmt.Errorf("metadata.csv: unsafe utterance id %q", id)
+		}
+		if seen[id] {
+			return nil, fmt.Errorf("metadata.csv: duplicate utterance id %q (train/val leakage)", id)
+		}
+		seen[id] = true
 		wavPath := filepath.Join(dir, "wavs", id+".wav")
 		w, err := ReadWAV(wavPath)
 		if err != nil {
@@ -128,13 +138,42 @@ func SplitDistill(utts []DistillUtterance, valEvery int) {
 	}
 }
 
+// shellQuote single-quotes a value for POSIX sh, so paths/names with
+// spaces or metacharacters cannot break (or inject into) the -exec
+// command. Templates must use placeholders unquoted: {dataset} {out} {name}.
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
 func renderTrainCmd(tmpl string, opts DistillOptions) string {
 	r := strings.NewReplacer(
-		"{dataset}", opts.DatasetDir,
-		"{out}", opts.OutDir,
-		"{name}", opts.Name,
+		"{dataset}", shellQuote(opts.DatasetDir),
+		"{out}", shellQuote(opts.OutDir),
+		"{name}", shellQuote(opts.Name),
 	)
 	return r.Replace(tmpl)
+}
+
+// checkDatasetLicense applies the license guard to the dataset's own
+// manifest (name/license/teacher/target), not just the requested voice
+// name: renaming a lessac-derived dataset must not launder it.
+func checkDatasetLicense(datasetDir, name string) error {
+	label := name + " " + filepath.Base(filepath.Clean(datasetDir))
+	raw, err := os.ReadFile(filepath.Join(datasetDir, "manifest.json"))
+	if err == nil {
+		var man map[string]any
+		if err := json.Unmarshal(raw, &man); err != nil {
+			return fmt.Errorf("manifest.json: %w", err)
+		}
+		for _, k := range []string{"name", "license", "teacher", "target"} {
+			if v, ok := man[k].(string); ok {
+				label += " " + v
+			}
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	return CheckLicenseClean(label, "")
 }
 
 // RunDistill validates + splits the dataset, writes filelists and
@@ -185,8 +224,11 @@ func RunDistill(opts DistillOptions) (DistillPlan, error) {
 	if plan.TrainCount == 0 {
 		return plan, fmt.Errorf("distill: no training utterances after split")
 	}
-	// License guard on the voice name, same as clone/batch.
-	if err := CheckLicenseClean(opts.Name, ""); err != nil {
+	if plan.ValCount == 0 {
+		return plan, fmt.Errorf("distill: no validation utterances after split (need at least 2 utterances)")
+	}
+	// License guard on voice name + dataset manifest, same as clone/batch.
+	if err := checkDatasetLicense(opts.DatasetDir, opts.Name); err != nil {
 		return plan, err
 	}
 
@@ -212,12 +254,12 @@ func RunDistill(opts DistillOptions) (DistillPlan, error) {
 		return plan, err
 	}
 	plan.UtteranceList = utts
-	raw, _ := json.MarshalIndent(plan, "", "  ")
 	planPath := filepath.Join(opts.OutDir, "distill-plan.json")
+	plan.Files = append(plan.Files, planPath)
+	raw, _ := json.MarshalIndent(plan, "", "  ")
 	if err := os.WriteFile(planPath, append(raw, '\n'), 0o644); err != nil {
 		return plan, err
 	}
-	plan.Files = append(plan.Files, planPath)
 
 	fmt.Printf("distill %s: %d utts (%d train / %d val), %.1f min, sr=%v\n",
 		plan.Name, plan.Utterances, plan.TrainCount, plan.ValCount, plan.TotalMinutes, plan.SampleRates)
