@@ -1,0 +1,1102 @@
+[
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.207,
+  "mean_rms": 0.1313,
+  "median_f0_swing_st": 5.47
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.729,
+  "mean_rms": 0.1942,
+  "median_f0_swing_st": 7.01
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.256,
+  "mean_rms": 0.1297,
+  "median_f0_swing_st": 6.0
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.803,
+  "mean_rms": 0.189,
+  "median_f0_swing_st": 6.74
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.307,
+  "mean_rms": 0.13,
+  "median_f0_swing_st": 5.69
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.929,
+  "mean_rms": 0.1931,
+  "median_f0_swing_st": 6.97
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.206,
+  "mean_rms": 0.1315,
+  "median_f0_swing_st": 5.37
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.705,
+  "mean_rms": 0.1913,
+  "median_f0_swing_st": 6.6
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.251,
+  "mean_rms": 0.1302,
+  "median_f0_swing_st": 5.69
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.827,
+  "mean_rms": 0.1886,
+  "median_f0_swing_st": 6.55
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.321,
+  "mean_rms": 0.1295,
+  "median_f0_swing_st": 5.63
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.976,
+  "mean_rms": 0.188,
+  "median_f0_swing_st": 6.77
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.217,
+  "mean_rms": 0.131,
+  "median_f0_swing_st": 5.46
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.718,
+  "mean_rms": 0.1891,
+  "median_f0_swing_st": 6.8
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.263,
+  "mean_rms": 0.1303,
+  "median_f0_swing_st": 5.56
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.831,
+  "mean_rms": 0.1909,
+  "median_f0_swing_st": 5.94
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.332,
+  "mean_rms": 0.1299,
+  "median_f0_swing_st": 6.01
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 4.014,
+  "mean_rms": 0.1928,
+  "median_f0_swing_st": 6.51
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.21,
+  "mean_rms": 0.1311,
+  "median_f0_swing_st": 5.6
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.705,
+  "mean_rms": 0.1909,
+  "median_f0_swing_st": 6.71
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.255,
+  "mean_rms": 0.1297,
+  "median_f0_swing_st": 5.59
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.808,
+  "mean_rms": 0.1889,
+  "median_f0_swing_st": 7.05
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.305,
+  "mean_rms": 0.1281,
+  "median_f0_swing_st": 5.5
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.953,
+  "mean_rms": 0.1901,
+  "median_f0_swing_st": 6.35
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.207,
+  "mean_rms": 0.1308,
+  "median_f0_swing_st": 5.69
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.695,
+  "mean_rms": 0.1892,
+  "median_f0_swing_st": 6.62
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.265,
+  "mean_rms": 0.1306,
+  "median_f0_swing_st": 5.93
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.822,
+  "mean_rms": 0.1906,
+  "median_f0_swing_st": 6.61
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.315,
+  "mean_rms": 0.129,
+  "median_f0_swing_st": 5.73
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 4.005,
+  "mean_rms": 0.1935,
+  "median_f0_swing_st": 6.62
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.218,
+  "mean_rms": 0.1311,
+  "median_f0_swing_st": 6.21
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.742,
+  "mean_rms": 0.1893,
+  "median_f0_swing_st": 5.74
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.274,
+  "mean_rms": 0.1311,
+  "median_f0_swing_st": 5.9
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.872,
+  "mean_rms": 0.1947,
+  "median_f0_swing_st": 6.42
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.331,
+  "mean_rms": 0.1311,
+  "median_f0_swing_st": 5.36
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.968,
+  "mean_rms": 0.184,
+  "median_f0_swing_st": 6.31
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.204,
+  "mean_rms": 0.1296,
+  "median_f0_swing_st": 5.51
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.704,
+  "mean_rms": 0.1888,
+  "median_f0_swing_st": 6.74
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.253,
+  "mean_rms": 0.1301,
+  "median_f0_swing_st": 5.57
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.85,
+  "mean_rms": 0.1887,
+  "median_f0_swing_st": 6.96
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.313,
+  "mean_rms": 0.1265,
+  "median_f0_swing_st": 5.64
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.913,
+  "mean_rms": 0.1902,
+  "median_f0_swing_st": 6.44
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.212,
+  "mean_rms": 0.1315,
+  "median_f0_swing_st": 5.81
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.68,
+  "mean_rms": 0.1931,
+  "median_f0_swing_st": 6.58
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.264,
+  "mean_rms": 0.1302,
+  "median_f0_swing_st": 6.08
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.821,
+  "mean_rms": 0.1907,
+  "median_f0_swing_st": 6.68
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.301,
+  "mean_rms": 0.1296,
+  "median_f0_swing_st": 5.49
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.938,
+  "mean_rms": 0.1907,
+  "median_f0_swing_st": 6.45
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.209,
+  "mean_rms": 0.1319,
+  "median_f0_swing_st": 5.26
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.758,
+  "mean_rms": 0.1867,
+  "median_f0_swing_st": 6.05
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.276,
+  "mean_rms": 0.1311,
+  "median_f0_swing_st": 5.72
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.86,
+  "mean_rms": 0.1952,
+  "median_f0_swing_st": 6.52
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.325,
+  "mean_rms": 0.1296,
+  "median_f0_swing_st": 5.95
+ },
+ {
+  "voice": "gosia",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.931,
+  "mean_rms": 0.1888,
+  "median_f0_swing_st": 6.63
+ },
+ {
+  "voice": "gosia",
+  "pad_probe": "bare",
+  "mean_dur": 0.968
+ },
+ {
+  "voice": "gosia",
+  "pad_probe": "carrier",
+  "mean_dur": 1.993
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.207,
+  "mean_rms": 0.1568,
+  "median_f0_swing_st": 5.47
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.636,
+  "mean_rms": 0.1499,
+  "median_f0_swing_st": 8.65
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.257,
+  "mean_rms": 0.1558,
+  "median_f0_swing_st": 5.9
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.735,
+  "mean_rms": 0.1475,
+  "median_f0_swing_st": 8.3
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.308,
+  "mean_rms": 0.1558,
+  "median_f0_swing_st": 5.38
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.902,
+  "mean_rms": 0.1469,
+  "median_f0_swing_st": 8.11
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.215,
+  "mean_rms": 0.1559,
+  "median_f0_swing_st": 5.9
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.643,
+  "mean_rms": 0.1478,
+  "median_f0_swing_st": 8.4
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.267,
+  "mean_rms": 0.1584,
+  "median_f0_swing_st": 5.09
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.791,
+  "mean_rms": 0.1471,
+  "median_f0_swing_st": 8.39
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.323,
+  "mean_rms": 0.1562,
+  "median_f0_swing_st": 5.67
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.924,
+  "mean_rms": 0.1475,
+  "median_f0_swing_st": 8.28
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.229,
+  "mean_rms": 0.1571,
+  "median_f0_swing_st": 5.69
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.685,
+  "mean_rms": 0.1494,
+  "median_f0_swing_st": 8.2
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.276,
+  "mean_rms": 0.1566,
+  "median_f0_swing_st": 5.39
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.814,
+  "mean_rms": 0.1476,
+  "median_f0_swing_st": 7.9
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.345,
+  "mean_rms": 0.1569,
+  "median_f0_swing_st": 5.36
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.2,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 4.0,
+  "mean_rms": 0.1475,
+  "median_f0_swing_st": 8.03
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.211,
+  "mean_rms": 0.158,
+  "median_f0_swing_st": 4.97
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.655,
+  "mean_rms": 0.1476,
+  "median_f0_swing_st": 8.3
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.254,
+  "mean_rms": 0.1562,
+  "median_f0_swing_st": 5.98
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.743,
+  "mean_rms": 0.1503,
+  "median_f0_swing_st": 8.34
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.31,
+  "mean_rms": 0.1552,
+  "median_f0_swing_st": 5.23
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.911,
+  "mean_rms": 0.1483,
+  "median_f0_swing_st": 8.04
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.216,
+  "mean_rms": 0.1585,
+  "median_f0_swing_st": 5.64
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.651,
+  "mean_rms": 0.1484,
+  "median_f0_swing_st": 8.16
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.268,
+  "mean_rms": 0.1583,
+  "median_f0_swing_st": 5.85
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.794,
+  "mean_rms": 0.1519,
+  "median_f0_swing_st": 8.2
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.327,
+  "mean_rms": 0.156,
+  "median_f0_swing_st": 5.27
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.957,
+  "mean_rms": 0.147,
+  "median_f0_swing_st": 8.1
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.231,
+  "mean_rms": 0.1578,
+  "median_f0_swing_st": 5.46
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.712,
+  "mean_rms": 0.1542,
+  "median_f0_swing_st": 8.2
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.283,
+  "mean_rms": 0.1557,
+  "median_f0_swing_st": 5.79
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.863,
+  "mean_rms": 0.148,
+  "median_f0_swing_st": 7.66
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.332,
+  "mean_rms": 0.1575,
+  "median_f0_swing_st": 5.45
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.35,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.986,
+  "mean_rms": 0.1517,
+  "median_f0_swing_st": 8.35
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.208,
+  "mean_rms": 0.1569,
+  "median_f0_swing_st": 5.53
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.635,
+  "mean_rms": 0.1463,
+  "median_f0_swing_st": 8.42
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.264,
+  "mean_rms": 0.1547,
+  "median_f0_swing_st": 5.64
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.787,
+  "mean_rms": 0.1456,
+  "median_f0_swing_st": 7.74
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.318,
+  "mean_rms": 0.1561,
+  "median_f0_swing_st": 5.18
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.6,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.9,
+  "mean_rms": 0.1449,
+  "median_f0_swing_st": 8.4
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.214,
+  "mean_rms": 0.1564,
+  "median_f0_swing_st": 5.59
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.657,
+  "mean_rms": 0.1494,
+  "median_f0_swing_st": 8.15
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.275,
+  "mean_rms": 0.1563,
+  "median_f0_swing_st": 5.72
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.791,
+  "mean_rms": 0.1476,
+  "median_f0_swing_st": 8.07
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.317,
+  "mean_rms": 0.1556,
+  "median_f0_swing_st": 5.56
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 0.8,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.933,
+  "mean_rms": 0.1488,
+  "median_f0_swing_st": 7.93
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "alfabeto",
+  "mean_dur": 1.232,
+  "mean_rms": 0.1565,
+  "median_f0_swing_st": 6.05
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 0.95,
+  "set": "sentences",
+  "mean_dur": 3.729,
+  "mean_rms": 0.1495,
+  "median_f0_swing_st": 7.7
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "alfabeto",
+  "mean_dur": 1.293,
+  "mean_rms": 0.1593,
+  "median_f0_swing_st": 5.1
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 1.0,
+  "set": "sentences",
+  "mean_dur": 3.802,
+  "mean_rms": 0.1488,
+  "median_f0_swing_st": 8.18
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "alfabeto",
+  "mean_dur": 1.334,
+  "mean_rms": 0.1566,
+  "median_f0_swing_st": 5.68
+ },
+ {
+  "voice": "darkman",
+  "noise_scale": 0.5,
+  "noise_w": 1.0,
+  "length_scale": 1.05,
+  "set": "sentences",
+  "mean_dur": 3.981,
+  "mean_rms": 0.1481,
+  "median_f0_swing_st": 8.33
+ },
+ {
+  "voice": "darkman",
+  "pad_probe": "bare",
+  "mean_dur": 0.924
+ },
+ {
+  "voice": "darkman",
+  "pad_probe": "carrier",
+  "mean_dur": 2.137
+ }
+]

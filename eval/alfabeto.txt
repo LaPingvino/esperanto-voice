@@ -1,0 +1,66 @@
+A.
+Bo.
+Co.
+Ĉo.
+Do.
+E.
+Fo.
+Go.
+Ĝo.
+Ho.
+Ĥo.
+I.
+Jo.
+Ĵo.
+Ko.
+Lo.
+Mo.
+No.
+O.
+Po.
+Ro.
+So.
+Ŝo.
+To.
+U.
+Ŭo.
+Vo.
+Zo.
+A, avo.
+Bo, birdo.
+Co, citrono.
+Ĉo, ĉevalo.
+Do, domo.
+E, elefanto.
+Fo, floro.
+Go, glaso.
+Ĝo, ĝardeno.
+Ho, hundo.
+Ĥo, ĥoro.
+I, insulo.
+Jo, jako.
+Ĵo, ĵurnalo.
+Ko, kato.
+Lo, libro.
+Mo, maro.
+No, nazo.
+O, ovo.
+Po, pomo.
+Ro, rivero.
+So, suno.
+Ŝo, ŝipo.
+To, tablo.
+U, urbo.
+Ŭo, aŭto.
+Vo, vojo.
+Zo, zebro.
+Celo kaj ĉelo.
+Gaso kaj ĝardeno.
+Horo kaj ĥoro.
+Jaro kaj ĵurnalo.
+Sipo kaj ŝipo.
+Urbo kaj aŭto.
+A, bo, co, ĉo, do, e, fo.
+Go, ĝo, ho, ĥo, i, jo, ĵo.
+Ko, lo, mo, no, o, po, ro.
+So, ŝo, to, u, ŭo, vo, zo.
