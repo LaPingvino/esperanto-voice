@@ -63,9 +63,9 @@ python tools/scorecard.py --fonetiko piper:pl_PL-darkman-eo.onnx
   duration balance (`str/unstr = 1.06–1.09×` vs. human Oz `1.10×`, vowel CV
   `0.05–0.09`).
 * **Per-voice Phase-2 optima (108-config sweep, baked into `make_eo_config.py`):**
-  - `eo-gosia`: `(noise_scale=0.20, length_scale=1.08, noise_w=0.60)` — **1.6% CER, 6.4% PER, 16/16, 8.00 st, +8.17 dB**, and keeps Polish `r` before `i` (`sinjorino`, `rivero`) clean (higher `length_scale=1.16` caused `r+i` to soften toward `v`).
-  - `eo-darkman`: `(0.20, 1.16, 0.80)` — **2.0%–3.4% CER, 7.8%–8.4% PER, 16/16, 9.02 st vigor, 5.76 syll/s**.
-  - `eo-mc_speech`: `(0.35, 1.18, 0.80)` — **1.8%–2.2% CER, 5.7% PER, 16/16, 33:0 alveolar `r`**, cleanest isolated `[u]`.
+  - `eo-gosia`: `(noise_scale=0.20, length_scale=1.08, noise_w=0.60)` — **1.6% CER, 6.4% PER, 16/16, 8.00 st, +8.17 dB**, cleanest studio female and best raw isolated letters (`9/28`); note `r` before `i` (`sinjorino`, `rivero`, `rizon`) is acceptable at `1.08` (softened at `1.16`).
+  - `eo-darkman`: `(0.20, 1.16, 0.80)` — **2.0%–3.4% CER, 7.8%–8.4% PER, 16/16, 9.02 st vigor, 5.76 syll/s**, clean `r+i`.
+  - `eo-mc_speech`: `(0.35, 1.18, 0.80)` — **1.8%–2.2% CER, 5.7% PER (lowest overall), 16/16, 33:0 alveolar `r`**, cleanest isolated `[u]` and **spotless `r+i`** (`riĉa, sinjorino, krize, rivero, ridas, kuiris, rizon` — rated "basically perfect" by ear!).
   - `eo-jirka`: `(0.35, 1.02, 0.80)` — **3.5% CER, 7.9% PER, 16/16, 4.71 syll/s, +5.66 dB**.
 * **1-word / alphabet short-utterance fix (`eval/alfabeto.txt`, `tools/eval_alfabeto.py`):**
   Isolated 1-word / 1-letter inputs (e.g. `"Unu."`, `"Du."`, `"bo"`, `"ĥo"`)

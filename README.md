@@ -40,7 +40,8 @@ go a long way.
 | `eval/alfabeto.txt` | 66-line alphabet, letter+word, minimal-pair (`c/ĉ, g/ĝ, h/ĥ, j/ĵ, s/ŝ, u/ŭ`), and spelling test set. |
 | `espeak-ng/eo-glide-onset.patch` | *Experimental, not proposed upstream.* Makes `j`/`ŭ` before a vowel a syllable onset (`lerne-jo`) instead of a glide (`lernej-o`). Both occur in real speech, so this is a style choice, not a bug fix. |
 | `docs/SOURCES.md` | Every data source, model and license used or considered. |
-| `docs/ZERO-SHOT-CC0.md` | Zero-training CC0 Slavic / `rdh` Piper voice benchmarks, 5-human Esperanto calibration band, and reproduction recipe. |
+| `docs/ZERO-SHOT-CC0.md` | Zero-training CC0 Slavic / `rdh` Piper voice benchmarks, 5-human Esperanto calibration band, Phase-2 per-voice optima, and reproduction recipe. |
+| `docs/SCREEN-READERS.md` | Copy-paste setup for Linux `speech-dispatcher`/Orca, Windows NVDA, Home Assistant, voice selection guide, and upstream `piper-voices` packaging checklist. |
 | `docs/WORKING-WITH-AN-LLM.md` | How this project used a coding agent effectively — lessons for similar work. |
 
 ## The test harness
