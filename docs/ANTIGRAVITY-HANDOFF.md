@@ -32,3 +32,18 @@ short, executable version so local work starts immediately.
 6. Report back: stack, per-letter CER table, chosen configs,
    gate results, exact commands. Commit to a branch, don't
    overwrite main without Joop.
+
+## Update 2026-12-14: alphabet video v0.2.1 redo (Muĉjo)
+- POP alphabet redone: LUMA=eo-gosia optimal (0.20/1.08/0.60) raw,
+  PIPO=eo-mc_speech optimal (0.35/1.18/0.80), replacing darkman.
+  Two consistent voices > rotating four for teaching.
+  Output: kredu-alfabeto-pop-eo-v021.mp4 (207.5s). Audibly better,
+  still improvements left.
+- **Pad-short ate words** on letter+word lines: carrier trim cut
+  1.8s raw lines to 0.3s. Disabled for this render. Pad-short is
+  for isolated letters only; lines with context don't need it, and
+  trim must not eat content — investigate energy/alignment thresholds,
+  add duration sanity gate (reject trim <50% raw duration), regression
+  test on letter+word set before screen-reader use.
+- Remaining: intonation (Phase 3 PAS-VITS if wanted), per-letter
+  consistency, mc_speech/gosia balance in dialogue, upstream eo slot.
