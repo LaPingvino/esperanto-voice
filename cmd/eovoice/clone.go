@@ -119,9 +119,10 @@ type CloneOptions struct {
 	Force           bool // re-render existing WAVs
 	// Native ORT path (RunCloneNative): no Python worker, no ASR gate.
 	Native       bool
-	OpenVoiceDir string // dir with ref_enc.onnx + vc.onnx
-	ORTLib       string // libonnxruntime path (FindORTLib search if empty)
-	Workers      int    // parallel conversion lines (native)
+	OpenVoiceDir string     // dir with ref_enc.onnx + vc.onnx
+	ORTLib       string     // libonnxruntime path (FindORTLib search if empty)
+	Workers      int        // parallel conversion lines (native)
+	Scorecard    *Scorecard // native ASR gate (clone -native -score); nil = no gate
 }
 
 func readCorpusLines(path string, limit int) ([]string, error) {

@@ -68,7 +68,10 @@ Usage:
       (even worst fits like Greek/Russian/Finnish/Italian) to produce a Piper-ready dataset.
 
   eovoice score  [flags] <voice.onnx> [more.onnx ...]
-      Run the 9-axis Esperanto scorecard across one or more Piper voices in parallel.
+      Run the 9-axis Esperanto scorecard across Piper voices. -native
+      uses the Go Wav2Vec2 scorecard (-asr-dir/-phoneme-dir model dirs,
+      env EOVOICE_ASR_DIR/EOVOICE_PHONEME_DIR); -wav f -text t scores
+      one WAV natively. Default: Python worker.
 
   eovoice menu   [flags] -out <menu.wav> <a.wav> <b.wav> ...
       Pure-Go WAV stitcher with normalization, 15ms cosine fades, and clean separator beeps.
@@ -189,7 +192,10 @@ func cmdClone(args []string) error {
 	force := fs.Bool("force", false, "re-synthesize even if WAV already exists")
 	workers := fs.Int("workers", 3, "parallel workers (Python pool or native lines)")
 	threads := fs.Int("threads", 4, "CPU threads per worker/session")
-	native := fs.Bool("native", false, "native ORT clone (no Python/torch; no ASR gate, score later)")
+	native := fs.Bool("native", false, "native ORT clone (no Python/torch)")
+	score := fs.Bool("score", false, "native clone: gate lines with Go Wav2Vec2 scorecard")
+	asrDir := fs.String("asr-dir", "", "EO-ASR ONNX dir (native score; env EOVOICE_ASR_DIR)")
+	phDir := fs.String("phoneme-dir", "", "phoneme-ASR ONNX dir (native score; env EOVOICE_PHONEME_DIR)")
 	ovDir := fs.String("openvoice-onnx", "", "dir with ref_enc.onnx + vc.onnx (native; env EOVOICE_OPENVOICE_ONNX)")
 	ortLib := fs.String("ort-lib", "", "libonnxruntime path (native; searched if empty)")
 	if err := fs.Parse(args); err != nil {
@@ -240,7 +246,17 @@ func cmdClone(args []string) error {
 			return err
 		}
 		defer engine.Close()
-		fmt.Printf("native clone: onnxruntime %s (%s), no ASR gate\n", engine.ort.Version, engine.ort.LibPath)
+		if *score {
+			sc, err := OpenScorecard(engine, asrDirOrEnv(*asrDir), phonemeDirOrEnv(*phDir))
+			if err != nil {
+				return err
+			}
+			defer sc.Close()
+			cloneOpts.Scorecard = sc
+			fmt.Printf("native clone: onnxruntime %s (%s), Go Wav2Vec2 scorecard gate\n", engine.ort.Version, engine.ort.LibPath)
+		} else {
+			fmt.Printf("native clone: onnxruntime %s (%s), no ASR gate\n", engine.ort.Version, engine.ort.LibPath)
+		}
 		sum, err = RunCloneNative(engine, cloneOpts)
 		if err != nil {
 			return err
@@ -271,11 +287,23 @@ func cmdScore(args []string) error {
 	spk := fs.Int("speaker-id", -1, "optional speaker_id")
 	workers := fs.Int("workers", 2, "parallel workers")
 	threads := fs.Int("threads", 4, "threads per worker")
+	native := fs.Bool("native", false, "Go Wav2Vec2 scorecard (no Python/torch)")
+	asrDir := fs.String("asr-dir", "", "EO-ASR ONNX dir (env EOVOICE_ASR_DIR)")
+	phDir := fs.String("phoneme-dir", "", "phoneme-ASR ONNX dir (env EOVOICE_PHONEME_DIR)")
+	ortLib := fs.String("ort-lib", "", "libonnxruntime path (native; searched if empty)")
+	wavPath := fs.String("wav", "", "score one WAV file natively (with -text)")
+	text := fs.String("text", "", "reference text for -wav")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
+	if *wavPath != "" {
+		return cmdScoreWavNative(*wavPath, *text, *asrDir, *phDir, *ortLib, *threads)
+	}
 	if fs.NArg() == 0 {
 		return fmt.Errorf("usage: eovoice score [flags] <voice.onnx> [more.onnx ...]")
+	}
+	if *native {
+		return cmdScoreNative(fs.Args(), *casesPath, *spk, *asrDir, *phDir, *ortLib, *threads)
 	}
 	cases, err := readCorpusLines(*casesPath, 0)
 	if err != nil {
@@ -397,11 +425,11 @@ func cmdPhonemes(args []string) error {
 		if v == "" {
 			v = cfg.EspeakVoice
 		}
-		phones, err = EspeakCLIPhonemize(v, strings.Join(fs.Args(), " "))
+		phones, err = Phonemize(v, strings.Join(fs.Args(), " "))
 		if err != nil {
 			return err
 		}
-		source = "espeak-ng-cli(approx)"
+		source = "espeak-bridge"
 	}
 	merged, ids, missing := cfg.EncodePhonemes(phones)
 	out := map[string]any{
@@ -519,5 +547,99 @@ func cmdSynth(args []string) error {
 		return err
 	}
 	fmt.Printf("wrote %s (%.2fs @ %d Hz, onnxruntime %s)\n", *out, w.Duration(), w.SampleRate, engine.ort.Version)
+	return nil
+}
+
+func asrDirOrEnv(flagVal string) string {
+	if flagVal != "" {
+		return flagVal
+	}
+	if v := os.Getenv("EOVOICE_ASR_DIR"); v != "" {
+		return v
+	}
+	_, work := defaultPaths()
+	return filepath.Join(work, "asr", "eo-wav2vec2")
+}
+
+func phonemeDirOrEnv(flagVal string) string {
+	if flagVal != "" {
+		return flagVal
+	}
+	if v := os.Getenv("EOVOICE_PHONEME_DIR"); v != "" {
+		return v
+	}
+	_, work := defaultPaths()
+	return filepath.Join(work, "asr", "phoneme-wav2vec2")
+}
+
+// cmdScoreNative is `eovoice score -native`: synth each eval case
+// with the native Piper engine, score with the Go Wav2Vec2 card.
+func cmdScoreNative(voices []string, casesPath string, spk int, asrDir, phDir, ortLib string, threads int) error {
+	cases, err := readCorpusLines(casesPath, 0)
+	if err != nil {
+		return err
+	}
+	engine, err := OpenNativeEngine(ortLib, threads)
+	if err != nil {
+		return err
+	}
+	defer engine.Close()
+	sc, err := OpenScorecard(engine, asrDirOrEnv(asrDir), phonemeDirOrEnv(phDir))
+	if err != nil {
+		return err
+	}
+	defer sc.Close()
+	var spkPtr *int
+	if spk >= 0 {
+		spkPtr = &spk
+	}
+	fmt.Printf("%-32s | %5s %5s %5s | %7s %5s %5s %6s %5s | %6s\n",
+		"voice", "CER", "PER", "pass", "F0", "|dF0|", "spd", "clr", "conf", "r")
+	fmt.Println(strings.Repeat("-", 100))
+	for _, onnx := range voices {
+		wavs := make([]WAV, len(cases))
+		for i, c := range cases {
+			w, err := engine.SynthPiper(onnx, c, spkPtr)
+			if err != nil {
+				return fmt.Errorf("synth %s case %d: %w", onnx, i+1, err)
+			}
+			wavs[i] = w
+		}
+		vs, err := sc.ScoreWavs(wavs, cases)
+		if err != nil {
+			return fmt.Errorf("score %s: %w", onnx, err)
+		}
+		fmt.Printf("%-32s | %4.1f%% %4.1f%% %2d/%-2d | %5.2fst %5.3f %5.2f %+6.2f %5.3f | %3d:%-2d\n",
+			filepath.Base(onnx), vs.CER*100, vs.PER*100, vs.Passed, vs.Total,
+			vs.F0, vs.DF0, vs.Speed, vs.Clarity, vs.Conf, vs.RAlv, vs.REng)
+	}
+	return nil
+}
+
+// cmdScoreWavNative scores one WAV against reference text, JSON out.
+func cmdScoreWavNative(wavPath, text, asrDir, phDir, ortLib string, threads int) error {
+	if text == "" {
+		return fmt.Errorf("usage: eovoice score -wav <file.wav> -text <reference>")
+	}
+	w, err := ReadWAV(wavPath)
+	if err != nil {
+		return err
+	}
+	engine, err := OpenNativeEngine(ortLib, threads)
+	if err != nil {
+		return err
+	}
+	defer engine.Close()
+	sc, err := OpenScorecard(engine, asrDirOrEnv(asrDir), phonemeDirOrEnv(phDir))
+	if err != nil {
+		return err
+	}
+	defer sc.Close()
+	m, err := sc.ScoreLine(w, text)
+	if err != nil {
+		return err
+	}
+	raw, _ := json.MarshalIndent(m, "", "  ")
+	fmt.Println(string(raw))
 	return nil
 }

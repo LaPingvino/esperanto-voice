@@ -13,10 +13,11 @@ import (
 
 // RunCloneNative is RunClone without the Python worker: Piper teacher
 // synth, OpenVoice ref_enc/vc, resample/trim/split all run in-process
-// via the vendored ORT wrapper. No ASR scorecard gate (wav2vec2 stays
-// on the training machine): every rendered line passes, metrics carry
-// duration only — clone here, score there. Identity/resume, metadata
-// and manifest semantics are shared with RunClone.
+// via the vendored ORT wrapper. With opts.Scorecard set (clone
+// -native -score) lines are gated by the native Wav2Vec2 scorecard
+// (CER/clarity, same thresholds as RunClone); without it every
+// rendered line passes and metrics carry duration only.
+// Identity/resume, metadata and manifest semantics are shared.
 func RunCloneNative(engine *NativeEngine, opts CloneOptions) (CloneSummary, error) {
 	if err := CheckLicenseClean(opts.Name+" "+opts.License+" "+opts.TargetPiperOnnx, ""); err != nil {
 		return CloneSummary{}, err
@@ -30,7 +31,7 @@ func RunCloneNative(engine *NativeEngine, opts CloneOptions) (CloneSummary, erro
 	if opts.Tau != opts.Tau || opts.Tau > 1 {
 		return CloneSummary{}, fmt.Errorf("bad tau %v (want 0<tau<=1)", opts.Tau)
 	}
-	opts.SkipScore = true
+	opts.SkipScore = opts.Scorecard == nil
 	opts, lines, wavDir, forceWavs, err := prepareClone(opts)
 	if err != nil {
 		return CloneSummary{}, err
@@ -141,6 +142,16 @@ func RunCloneNative(engine *NativeEngine, opts CloneOptions) (CloneSummary, erro
 			if !forceWavs {
 				if st, err := os.Stat(outWav); err == nil && st.Size() > 1000 {
 					w, _ := ReadWAV(outWav)
+					if opts.Scorecard != nil {
+						m, err := opts.Scorecard.ScoreLine(w, line)
+						if err != nil {
+							errs[idx] = fmt.Errorf("line %s score: %w", id, err)
+							return
+						}
+						pass := m.CER <= opts.MaxCER && m.Clarity >= opts.MinClarity
+						utts[idx] = ClonedUtterance{ID: id, Text: line, Wav: outWav, Passed: pass, Metrics: m}
+						return
+					}
 					utts[idx] = ClonedUtterance{ID: id, Text: line, Wav: outWav, Passed: true,
 						Metrics: LineMetrics{Dur: w.Duration()}}
 					return
@@ -161,6 +172,16 @@ func RunCloneNative(engine *NativeEngine, opts CloneOptions) (CloneSummary, erro
 			}
 			if err := WriteWAV(outWav, out); err != nil {
 				errs[idx] = fmt.Errorf("line %s: %w", id, err)
+				return
+			}
+			if opts.Scorecard != nil {
+				m, err := opts.Scorecard.ScoreLine(out, line)
+				if err != nil {
+					errs[idx] = fmt.Errorf("line %s score: %w", id, err)
+					return
+				}
+				pass := m.CER <= opts.MaxCER && m.Clarity >= opts.MinClarity
+				utts[idx] = ClonedUtterance{ID: id, Text: line, Wav: outWav, Passed: pass, Metrics: m}
 				return
 			}
 			utts[idx] = ClonedUtterance{ID: id, Text: line, Wav: outWav, Passed: true,

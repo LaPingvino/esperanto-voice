@@ -108,7 +108,7 @@ func (e *NativeEngine) SynthPiper(onnxPath, text string, speakerID *int) (WAV, e
 	}
 	var samples []float32
 	for _, sentence := range sentences {
-		phones, err := EspeakCLIPhonemize(v.cfg.EspeakVoice, sentence)
+		phones, err := Phonemize(v.cfg.EspeakVoice, sentence)
 		if err != nil {
 			return WAV{}, err
 		}

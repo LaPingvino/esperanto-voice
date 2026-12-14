@@ -218,19 +218,43 @@ func SplitPhonemeString(s string) []string {
 	return out
 }
 
-// EspeakCLIPhonemize phonemizes via the espeak-ng CLI, post-processed
-// toward Piper's libespeak bridge output (verified against
-// piper_tts EspeakPhonemizer for eo 2026-12-14):
-//   - CLI --ipa drops punctuation: the text is split at ,.!?;: and the
-//     punctuation phoneme (plus a following space, bridge-style) is
-//     reinserted between clauses.
-//   - CLI emits tie bars (t‍ʃ with U+200D): stripped, bridge has t ʃ.
-//   - CLI drops ʲ: reinserted after i before a vowel (kiel -> k i ʲ e l),
-//     which MergeClusters then folds into the iʲ cluster where present.
+// Phonemize phonemizes via the libespeak-ng bridge
+// (espeak_bridge_cgo.go — the same library Piper's espeakbridge
+// wraps), falling back to the espeak-ng CLI when the library is
+// unavailable (CGO_ENABLED=0, no libespeak-ng installed). Both paths
+// share the bridge-style post-processing in phonemizeWith, verified
+// against piper_tts EspeakPhonemizer for eo 2026-12-14:
+//   - espeak drops clause punctuation: the text is split at ,.!?;:
+//     and the punctuation phoneme (plus a following space,
+//     bridge-style) is reinserted between clauses.
+//   - CLI --ipa=3 emits tie bars (t‍ʃ with U+200D): stripped, the
+//     bridge (and libespeak IPA mode) has t ʃ as two codepoints.
+//   - espeak drops ʲ: reinserted after i before a vowel
+//     (kiel -> k i ʲ e l), which MergeClusters then folds into the
+//     iʲ cluster where present.
 //
 // Remaining known gap: r vs ɾ (same id in eo configs). Word boundaries
 // become " " phonemes; stress marks split as own phonemes.
+func Phonemize(voice, text string) ([]string, error) {
+	if EspeakBridgeAvailable() {
+		return phonemizeWith(voice, text, espeakBridgeClause)
+	}
+	return EspeakCLIPhonemize(voice, text)
+}
+
+// EspeakCLIPhonemize phonemizes via the espeak-ng CLI subprocess.
 func EspeakCLIPhonemize(voice, text string) ([]string, error) {
+	return phonemizeWith(voice, text, func(voice, clause string) (string, error) {
+		cmd := exec.Command("espeak-ng", "-v", voice, "--ipa=3", "-q", clause)
+		out, err := cmd.Output()
+		if err != nil {
+			return "", fmt.Errorf("espeak-ng: %w", err)
+		}
+		return strings.Join(strings.Fields(string(out)), " "), nil
+	})
+}
+
+func phonemizeWith(voice, text string, clauseIPA func(voice, clause string) (string, error)) ([]string, error) {
 	if voice == "" {
 		voice = "eo"
 	}
@@ -255,13 +279,11 @@ func EspeakCLIPhonemize(voice, text string) ([]string, error) {
 	for si, seg := range segs {
 		clause := strings.TrimSpace(seg.text)
 		if clause != "" {
-			cmd := exec.Command("espeak-ng", "-v", voice, "--ipa=3", "-q", clause)
-			out, err := cmd.Output()
+			ipa, err := clauseIPA(voice, clause)
 			if err != nil {
-				return nil, fmt.Errorf("espeak-ng: %w", err)
+				return nil, err
 			}
-			lines := strings.Fields(strings.ReplaceAll(string(out), "\n", " "))
-			joined := strings.ReplaceAll(strings.Join(lines, " "), "\u200d", "")
+			joined := strings.ReplaceAll(strings.Join(strings.Fields(ipa), " "), "\u200d", "")
 			if len(phones) > 0 && phones[len(phones)-1] != " " {
 				phones = append(phones, " ")
 			}
