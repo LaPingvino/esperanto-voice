@@ -310,7 +310,7 @@ func (e *NativeEngine) Convert(ovDir string, src WAV, srcSE, tgtSE []float32, ta
 	if len(outs) == 0 || outs[0].F32 == nil {
 		return WAV{}, fmt.Errorf("vc.onnx: no float audio output")
 	}
-	out := TrimSilence(outs[0].F32, openVoiceSR, 38, 40)
+	out := TrimSpeech(outs[0].F32, openVoiceSR, 42, 80)
 	out = PeakNormalize(CosineFade(out, openVoiceSR, 15), 0.90)
 	return WAV{SampleRate: openVoiceSR, Samples: out}, nil
 }

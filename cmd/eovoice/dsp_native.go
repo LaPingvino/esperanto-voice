@@ -143,6 +143,52 @@ func TrimSilence(y []float32, sr int, topDB, padMS float64) []float32 {
 	return append([]float32(nil), y[start:end]...)
 }
 
+// TrimSpeech trims leading/trailing silence while protecting quiet unvoiced
+// final fricatives (-s, -ŝ, -f) that sit 22-32 dB below vowel peaks in male
+// voices. A frame counts as non-silent if either its broadband amplitude OR
+// its 1st-order pre-emphasized amplitude (y[i] - 0.95*y[i-1], which boosts
+// 4-8 kHz sibilants by ~12 dB relative to vowels) is within topDB of peak.
+func TrimSpeech(y []float32, sr int, topDB, padMS float64) []float32 {
+	if sr <= 0 || len(y) < sr/20 {
+		return append([]float32(nil), y...)
+	}
+	pre := make([]float32, len(y))
+	pre[0] = y[0]
+	for i := 1; i < len(y); i++ {
+		pre[i] = y[i] - 0.95*y[i-1]
+	}
+	ivBroad := SplitSilence(y, topDB)
+	ivPre := SplitSilence(pre, topDB)
+	if len(ivBroad) == 0 && len(ivPre) == 0 {
+		return append([]float32(nil), y...)
+	}
+	start, end := len(y), 0
+	for _, ivs := range [][][2]int{ivBroad, ivPre} {
+		if len(ivs) == 0 {
+			continue
+		}
+		if ivs[0][0] < start {
+			start = ivs[0][0]
+		}
+		if ivs[len(ivs)-1][1] > end {
+			end = ivs[len(ivs)-1][1]
+		}
+	}
+	pad := int(float64(sr) * padMS / 1000)
+	start -= pad
+	end += pad
+	if start < 0 {
+		start = 0
+	}
+	if end > len(y) {
+		end = len(y)
+	}
+	if start >= end {
+		return append([]float32(nil), y...)
+	}
+	return append([]float32(nil), y[start:end]...)
+}
+
 // EmbeddingChunks ports _extract_se_from_audio's chunking: split at
 // top_db=32, accumulate active segments to >=1.5 s, cut into <=5 s
 // pieces (>=0.6 s kept), keep a >=0.4 s tail (or any tail when nothing

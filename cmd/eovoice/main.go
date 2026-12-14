@@ -523,11 +523,13 @@ func cmdSynth(args []string) error {
 	spk := fs.Int("speaker-id", -1, "optional speaker_id")
 	ortLib := fs.String("ort-lib", "", "libonnxruntime path (searched if empty)")
 	threads := fs.Int("threads", 4, "intra-op threads")
+	padShort := fs.Bool("pad-short", false, "wrap isolated single words/letters (<=8 runes) in a double-comma carrier and trim valleys")
+	trim := fs.Bool("trim", false, "trim leading/trailing silence using sibilant-safe TrimSpeech (42 dB + 80 ms pad)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *voice == "" || *out == "" || fs.NArg() == 0 {
-		return fmt.Errorf("usage: eovoice synth -voice <voice.onnx> -out <out.wav> <text>")
+		return fmt.Errorf("usage: eovoice synth [-pad-short] [-trim] -voice <voice.onnx> -out <out.wav> <text>")
 	}
 	engine, err := OpenNativeEngine(*ortLib, *threads)
 	if err != nil {
@@ -538,9 +540,18 @@ func cmdSynth(args []string) error {
 	if *spk >= 0 {
 		spkPtr = spk
 	}
-	w, err := engine.SynthPiper(*voice, strings.Join(fs.Args(), " "), spkPtr)
+	text := strings.Join(fs.Args(), " ")
+	var w WAV
+	if *padShort {
+		w, err = engine.SynthPiperPadShort(*voice, text, spkPtr)
+	} else {
+		w, err = engine.SynthPiper(*voice, text, spkPtr)
+	}
 	if err != nil {
 		return err
+	}
+	if *trim {
+		w.Samples = TrimSpeech(w.Samples, w.SampleRate, 42, 80)
 	}
 	w.Samples = fadeNormalize(w.Samples, w.SampleRate)
 	if err := WriteWAV(*out, w); err != nil {
