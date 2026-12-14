@@ -156,7 +156,7 @@ def main():
         from piper import PiperVoice, SynthesisConfig
         from piper.phonemize_espeak import EspeakPhonemizer
 
-    cases = [l.strip() for l in open(args.cases, encoding="utf-8") if l.strip()]
+    cases = [l.strip() for l in open(args.cases, encoding="utf-8") if l.strip() and not l.strip().startswith("#")]
     espeak = EspeakPhonemizer()
     want_p = [E.phone_norm("".join("".join(s) for s in espeak.phonemize("eo", c))) for c in cases]
 

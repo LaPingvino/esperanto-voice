@@ -35,7 +35,9 @@ go a long way.
 | `tools/experiment.py` | One iteration as one command: subset → fine-tune from the CC BY base → export ONNX → test → one row in `results.tsv`. |
 | `tools/select_coverage.py` | Pick the N minutes of clips that cover the most phonemes and phoneme pairs (text only). 5 min this way covers 438/481 units vs 344 for "the first 5 minutes". |
 | `tools/seed_embeddings.py` | Text-only model surgery: start sounds English never trained (trill `r`, glide `ʲ`, `x`) from their nearest English neighbours. |
+| `tools/eval_alfabeto.py` | Alphabet & short-utterance regression gate (28 isolated letter names, letter+word pairs, minimal pairs, spelling sequences) with optional `--pad-mode` carrier-and-trim benchmarking. |
 | `eval/sentences.txt` | Held-out test sentences covering every accented letter and stress pattern. |
+| `eval/alfabeto.txt` | 66-line alphabet, letter+word, minimal-pair (`c/ĉ, g/ĝ, h/ĥ, j/ĵ, s/ŝ, u/ŭ`), and spelling test set. |
 | `espeak-ng/eo-glide-onset.patch` | *Experimental, not proposed upstream.* Makes `j`/`ŭ` before a vowel a syllable onset (`lerne-jo`) instead of a glide (`lernej-o`). Both occur in real speech, so this is a style choice, not a bug fix. |
 | `docs/SOURCES.md` | Every data source, model and license used or considered. |
 | `docs/ZERO-SHOT-CC0.md` | Zero-training CC0 Slavic / `rdh` Piper voice benchmarks, 5-human Esperanto calibration band, and reproduction recipe. |

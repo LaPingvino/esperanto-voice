@@ -29,6 +29,25 @@ PRESETS = {
 }
 
 
+# Per-voice Phase-2 sweep optima (noise_scale, length_scale, noise_w).
+# Chosen from 108-config 9-axis + alphabet sweep (2026-12-14).
+VOICE_DEFAULTS = {
+    "gosia":     (0.20, 1.08, 0.60),  # 1.6% CER, 6.4% PER, 16/16, 8.00st, 5.80 syll/s, +8.17 dB, clean r+i
+    "darkman":   (0.20, 1.16, 0.80),  # 2.0% CER, 7.8% PER, 16/16, 9.02st, 5.76 syll/s, -0.06 dB
+    "mc_speech": (0.35, 1.18, 0.80),  # 1.8% CER, 5.7% PER, 16/16, 14% alfCER, -0.34 dB
+    "jirka":     (0.35, 1.02, 0.80),  # 3.5% CER, 7.9% PER, 16/16, 4.71 syll/s, +5.66 dB
+}
+FALLBACK_INFERENCE = (0.35, 1.12, 0.80)
+
+
+def detect_voice_defaults(path):
+    base = os.path.basename(path).lower()
+    for key, vals in VOICE_DEFAULTS.items():
+        if key in base:
+            return vals
+    return FALLBACK_INFERENCE
+
+
 def detect_lang(cfg, path):
     code = (cfg.get("espeak") or {}).get("voice", "")
     for prefix in PRESETS:
@@ -44,11 +63,12 @@ def main():
     ap.add_argument("dst_json", help="output Esperanto .onnx.json")
     ap.add_argument("--lang", choices=sorted(PRESETS),
                     help="source language preset (auto-detected if omitted)")
-    ap.add_argument("--noise-scale", type=float, default=0.35,
-                    help="default 0.35 reduces frame-level pitch wiggles and improves harmonic clarity")
-    ap.add_argument("--length-scale", type=float, default=1.12,
-                    help="default 1.12 brings most voices into the 4.5–5.8 syll/s human band")
-    ap.add_argument("--noise-w", type=float, default=0.80)
+    ap.add_argument("--noise-scale", type=float, default=None,
+                    help="override per-voice Phase-2 default noise_scale")
+    ap.add_argument("--length-scale", type=float, default=None,
+                    help="override per-voice Phase-2 default length_scale")
+    ap.add_argument("--noise-w", type=float, default=None,
+                    help="override per-voice Phase-2 default noise_w")
     args = ap.parse_args()
 
     with open(args.src_json, encoding="utf-8") as f:
@@ -57,6 +77,8 @@ def main():
     lang = args.lang or detect_lang(cfg, args.src_json)
     if lang is None:
         sys.exit(f"could not auto-detect language preset for {args.src_json}; pass --lang")
+
+    d_ns, d_ls, d_nw = detect_voice_defaults(args.src_json)
 
     cfg.setdefault("espeak", {})["voice"] = "eo"
     pid = cfg["phoneme_id_map"]
@@ -71,9 +93,9 @@ def main():
         cfg["vowel_clusters"] = [["i", "ʲ"]]
 
     cfg["inference"] = {
-        "noise_scale": args.noise_scale,
-        "length_scale": args.length_scale,
-        "noise_w": args.noise_w,
+        "noise_scale": args.noise_scale if args.noise_scale is not None else d_ns,
+        "length_scale": args.length_scale if args.length_scale is not None else d_ls,
+        "noise_w": args.noise_w if args.noise_w is not None else d_nw,
     }
 
     with open(args.dst_json, "w", encoding="utf-8") as f:

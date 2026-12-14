@@ -62,16 +62,21 @@ python tools/scorecard.py --fonetiko piper:pl_PL-darkman-eo.onnx
   vs. human `34.7–42.3`), and Polish voices match Esperanto's flat 5-vowel
   duration balance (`str/unstr = 1.06–1.09×` vs. human Oz `1.10×`, vowel CV
   `0.05–0.09`).
-* **Lower `noise_scale` reduces pitch wiggles:** On `pl_PL-darkman`, dropping
-  `noise_scale` from `0.65 → 0.35 / 0.20` (with `noise_w = 0.80`) improves
-  harmonic clarity (`-0.94 → -0.08 dB`), lowers PER (`10.1% → 8.8%`), and
-  smooths frame-level pitch wiggles (`make_eo_config.py` now defaults to
-  `noise_scale=0.35, noise_w=0.80`).
-* **1-word short-utterance quirk:** Isolated 1-word inputs (e.g. `"Unu."`,
-  `"Du."`, even native Polish `"Tu."`, `"Ludu."`) trigger VITS's short-sequence
-  edge case, producing fronted/short `[ʉ/ɯ/y]` vowels or glitches (`pl_PL-mc_speech`
-  holds pure back-rounded `[u]` best). Full sentences render cleanly; dialogue
-  pipelines should pad-and-trim ultra-short 1-word lines.
+* **Per-voice Phase-2 optima (108-config sweep, baked into `make_eo_config.py`):**
+  - `eo-gosia`: `(noise_scale=0.20, length_scale=1.08, noise_w=0.60)` — **1.6% CER, 6.4% PER, 16/16, 8.00 st, +8.17 dB**, and keeps Polish `r` before `i` (`sinjorino`, `rivero`) clean (higher `length_scale=1.16` caused `r+i` to soften toward `v`).
+  - `eo-darkman`: `(0.20, 1.16, 0.80)` — **2.0%–3.4% CER, 7.8%–8.4% PER, 16/16, 9.02 st vigor, 5.76 syll/s**.
+  - `eo-mc_speech`: `(0.35, 1.18, 0.80)` — **1.8%–2.2% CER, 5.7% PER, 16/16, 33:0 alveolar `r`**, cleanest isolated `[u]`.
+  - `eo-jirka`: `(0.35, 1.02, 0.80)` — **3.5% CER, 7.9% PER, 16/16, 4.71 syll/s, +5.66 dB**.
+* **1-word / alphabet short-utterance fix (`eval/alfabeto.txt`, `tools/eval_alfabeto.py`):**
+  Isolated 1-word / 1-letter inputs (e.g. `"Unu."`, `"Du."`, `"bo"`, `"ĥo"`)
+  trigger VITS's short-sequence edge case (`eo-darkman` dropped to `0/28`
+  isolated letters raw; `eo-gosia` survived best at `9/28`). Wrapping single-clause
+  short inputs (`<= 10` chars, no commas) in a single-chunk full-sentence
+  double-comma carrier (`"La vorto estas, , <text>, , kaj tio sufiĉas."`) and
+  slicing strictly between the two widest RMS silence valleys (~100ms, zero ASR)
+  lifted `eo-darkman` from `0/28 → 7/28` (`100% → 66.7%` letter PER) and
+  `eo-mc_speech` from `3/28 → 8/28` (`15.8%` overall alphabet CER). Use it
+  per-voice for `rdh` bases (`darkman`, `mc_speech`); keep `gosia` raw.
 * **Why standard VITS retraining degraded — and how to avoid it (PAS-VITS):**
   Standard cross-speaker VITS fine-tuning feeds speaker B (e.g. Oz) through
   speaker A's (`darkman`) frozen `enc_q`, producing out-of-distribution latents
