@@ -36,6 +36,13 @@ var NativeRefText = map[string]string{
 	"sk": "Dobrý deň, ako sa dnes máte? Počasie je nádherné a slnko jasne svieti nad riekou aj mestom. Táto kniha je veľmi zaujímavá a rozpráva pútavý príbeh o dlhej ceste.",
 	"fr": "Bonjour, comment allez-vous aujourd'hui ? Le temps est magnifique et le soleil brille doucement sur la rivière et le jardin. Ce livre est très intéressant et raconte une belle histoire de voyage.",
 	"en": "Good morning, how are you doing today? The weather is wonderful and the sun shines brightly over the river and the hills. This book is very interesting and tells a lively story about a long journey.",
+	"pt": "Bom dia, como você está hoje? O tempo está maravilhoso e o sol brilha forte sobre o rio e as montanhas. Este livro é muito interessante e conta uma história incrível sobre uma longa viagem.",
+	"vi": "Xin chào, hôm nay bạn có khỏe không? Thời tiết thật tuyệt vời và ánh nắng chiếu rực rỡ trên dòng sông và công viên. Cuốn sách này rất thú vị và kể một câu chuyện hấp dẫn về một chuyến đi xa.",
+	"ne": "नमस्ते, आज तपाईंलाई कस्तो छ? मौसम धेरै राम्रो छ र नदी र पहाडमाथि घाम चम्किलो गरी लागिरहेको छ। यो किताब निकै रोचक छ र लामो यात्राको सुन्दर कथा सुनाउँछ।",
+	"te": "నమస్కారం, ఈ రోజు మీరు ఎలా ఉన్నారు? వాతావరణం చాలా బాగుంది మరియు నది పైన సూర్యుడు ప్రకాశవంతంగా వెలుగుతున్నాడు. ఈ పుస్తకం చాలా ఆసక్తికరంగా ఉంది.",
+	"kk": "Сәлеметсіз бе, бүгін халіңіз қалай? Ауа райы өте тамаша, күн өзен мен таулардың үстінде жарқырап тұр. Бұл кітап өте қызықты және алыс саяхат туралы әңгімелейді.",
+	"fa": "سلام، حال شما امروز چطور است؟ هوا بسیار دلپذیر است و خورشید به زیبایی بر فراز رودخانه و کوه‌ها می‌تابد. این کتاب بسیار جالب است و داستانی شنیدنی درباره یک سفر طولانی روایت می‌کند.",
+	"ar": "مرحبا، كيف حالك اليوم؟ الطقس جميل جدا والشمس تشرق بوضوح فوق النهر والحديقة. هذا الكتاب ممتع للغاية ويروي قصة رائعة عن رحلة طويلة عبر الجبال.",
 }
 
 // LineMetrics mirrors the per-utterance 9-axis metrics returned by vc_worker.py.

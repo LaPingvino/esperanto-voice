@@ -86,6 +86,9 @@ var LangPresets = map[string]Preset{
 	"it": {
 		Aliases: map[string]string{"ɪ": "j", "ʊ": "w"},
 	},
+	"pt": {
+		Aliases: map[string]string{"r": "ɾ", "ɪ": "j", "ʊ": "w"},
+	},
 }
 
 // Per-voice tuned inference optima from our 108-config & European sweeps.
