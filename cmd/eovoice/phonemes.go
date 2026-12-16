@@ -245,7 +245,7 @@ func Phonemize(voice, text string) ([]string, error) {
 // EspeakCLIPhonemize phonemizes via the espeak-ng CLI subprocess.
 func EspeakCLIPhonemize(voice, text string) ([]string, error) {
 	return phonemizeWith(voice, text, func(voice, clause string) (string, error) {
-		cmd := exec.Command("espeak-ng", "-v", voice, "--ipa=3", "-q", clause)
+		cmd := exec.Command("espeak-ng", "-v", voice, "--ipa=3", "-q", "--", clause)
 		out, err := cmd.Output()
 		if err != nil {
 			return "", fmt.Errorf("espeak-ng: %w", err)

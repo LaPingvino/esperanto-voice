@@ -7,11 +7,15 @@ const EO_G2P = (() => {
     q:'k',w:'v',x:'ks',y:'i'};
   const VOWELS = new Set(['a','e','i','o','u']);
   // h-system / x-system digraphs, longest first
-  const DIGRAPHS = [['ch','ĉ'],['gh','ĝ'],['hh','ĥ'],['jh','ĵ'],['sh','ŝ'],['cx','ĉ'],['gx','ĝ'],['hx','ĥ'],['jx','ĵ'],['sx','ŝ'],['ux','ŭ']];
+  const X_DIGRAPHS = [['cx','ĉ'],['gx','ĝ'],['hx','ĥ'],['jx','ĵ'],['sx','ŝ'],['ux','ŭ']];
+  const H_DIGRAPHS = [['ch','ĉ'],['gh','ĝ'],['hh','ĥ'],['jh','ĵ'],['sh','ŝ']];
 
   function normalize(text) {
     let t = text.toLowerCase().replace(/[’‘`]/g, "'");
-    for (const [d, r] of DIGRAPHS) t = t.split(d).join(r);
+    for (const [d, r] of X_DIGRAPHS) t = t.split(d).join(r);
+    // The h-system is ambiguous (flughaveno, dishaki, ŝashorloĝo), so only
+    // apply it to text that has no supersigned letters at all.
+    if (!/[ĉĝĥĵŝŭ]/.test(t)) for (const [d, r] of H_DIGRAPHS) t = t.split(d).join(r);
     return t;
   }
 

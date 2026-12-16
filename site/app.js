@@ -8,8 +8,11 @@ async function loadORT() {
   if (!ortReady) ortReady = (async () => {
     const s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js';
+    // Subresource Integrity: refuse a changed file from the CDN.
+    s.integrity = 'sha384-RPL/K8tc0JVaNWsunkEmCzLeieefvFX2UCRLKLmLVChCI6P+CTKhzqF7VIeCc3Zp';
+    s.crossOrigin = 'anonymous';
     document.head.appendChild(s);
-    await new Promise((res, rej) => { s.onload = res; s.onerror = rej; });
+    await new Promise((res, rej) => { s.onload = res; s.onerror = () => rej(new Error('onnxruntime-web ne ŝargiĝis')); });
     ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
     ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 1);
   })();
@@ -59,7 +62,10 @@ function wavBlob(samples, sampleRate) {
 
 async function synthesize(voice, text, speakerId, status) {
   const {session, cfg} = await getSession(voice, status);
-  const sentences = text.match(/[^.!?]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) || [text];
+  // Normalize once over the whole text: whether the h-system applies is
+  // decided per text, not per sentence.
+  const norm = EO_G2P.normalize(text);
+  const sentences = norm.match(/[^.!?]+[.!?]*/g)?.map(s => s.trim()).filter(Boolean) || [norm];
   const inf = cfg.inference || {};
   const chunks = [];
   for (const sentence of sentences) {
