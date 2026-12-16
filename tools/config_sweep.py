@@ -2,10 +2,13 @@ import itertools, json, math, os, statistics
 import numpy as np
 from piper import PiperVoice
 from piper.config import SynthesisConfig
-voices={"gosia":"/home/hatch/workspace/kredu-min-sinjorino/tools/tts/piper-voices/eo-gosia-medium.onnx",
-"darkman":"/home/hatch/workspace/kredu-min-sinjorino/tools/tts/piper-voices/eo-darkman-medium.onnx"}
-lines=[l.strip() for l in open("/home/hatch/workspace/esperanto-voice/eval/alfabeto.txt") if l.strip()]
-sent=[l.strip() for l in open("/home/hatch/workspace/esperanto-voice/eval/sentences.txt") if l.strip()][:10]
+# Voices: $EOVOICE_VOICES_DIR (default ~/.local/share/piper-voices); eval texts from this repo.
+VOICES_DIR=os.environ.get("EOVOICE_VOICES_DIR", os.path.expanduser("~/.local/share/piper-voices"))
+EVAL_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "eval")
+voices={"gosia":os.path.join(VOICES_DIR, "eo-gosia-medium.onnx"),
+"darkman":os.path.join(VOICES_DIR, "eo-darkman-medium.onnx")}
+lines=[l.strip() for l in open(os.path.join(EVAL_DIR, "alfabeto.txt")) if l.strip()]
+sent=[l.strip() for l in open(os.path.join(EVAL_DIR, "sentences.txt")) if l.strip()][:10]
 def audio(v,text,cfg):
     chunks=list(v.synthesize(text,cfg))
     a=np.concatenate([c.audio_float_array for c in chunks]) if chunks else np.zeros(1)

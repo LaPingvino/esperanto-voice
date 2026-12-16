@@ -16,7 +16,7 @@ This document describes the consolidated Go CLI ([cmd/eovoice/](../cmd/eovoice/m
 - **`eovoice batch`** ([batch.go](../cmd/eovoice/batch.go)): Declarative JSON manifest runner mixing `adapt` and `clone` jobs, writing a ranked `leaderboard.tsv` and an automatic `menu.wav`.
 
 ### Persistent Python Worker ([tools/vc_worker.py](../tools/vc_worker.py))
-- JSONL stdin/stdout protocol (same pattern as `kredu-min-sinjorino/tools/tts/piper_worker.py`), keeping Piper, OpenVoice V2 (`SynthesizerTrn` directly — zero `wavmark`/`whisper` bloat), and Wav2Vec2 ASR warm in RAM per worker.
+- JSONL stdin/stdout protocol (same pattern as the Piper worker of a private project), keeping Piper, OpenVoice V2 (`SynthesizerTrn` directly — zero `wavmark`/`whisper` bloat), and Wav2Vec2 ASR warm in RAM per worker.
 - Ops: `ping`, `synth_ref`, `extract_se`, `clone_line`, `score_wav`, `score_voice`.
 
 ## 2. Verified 2026-12-14 Results
@@ -136,6 +136,6 @@ If you want to push `eovoice` to a **true full-Go** factory that saturates all 1
    - Auto-select male/female teacher (`eo-mc_speech`, `eo-darkman`, `eo-kasandra`, `de-thorsten_emotional`) by target F0 median, and sweep `tau ∈ {0.15, 0.25, 0.35}` to pick peak clarity + lowest CER per target voice.
 4. **PAS-VITS / Piper distillation launcher (`eovoice distill`):** ✅ dataset prep done (validate/split/filelists/plan, `-exec` opt-in with reviewed `-train-cmd` template); trainer invocation still to wire on the training machine.
    - Take the scorecard-gated `metadata.csv` + `wavs/*.wav` from `eovoice clone` (1–2 h corpus) and orchestrate Piper VITS fine-tuning with external Wav2Vec2 alignment (`docs/ZERO-SHOT-CC0.md`) so the cloned voice compiles down to a single 15–60 MB stock Piper `.onnx`.
-5. **Quick note on `kredu-min-sinjorino` alphabet video (`v0.2.1`):**
-   - Hardened `--pad-short` is already pushed to `kredu-min-sinjorino` `master` (`a2b1242`, strict single-word guard + 50% duration sanity gate + 15 ms cosine fades).
+5. **Quick note on an alphabet video made with `v0.2.1` (a private project):**
+   - Hardened `--pad-short` is already applied there (strict single-word guard + 50% duration sanity gate + 15 ms cosine fades).
    - For the letter chains (`"A, bo, co, ĉo..."` and the 28-letter finale), switch commas to periods (`"A. Bo. Co. Ĉo."`) or splice the single-letter clips with a ~200 ms beat gap so Piper stops compressing 28 letters into `4.7s` (`0.16s/letter`).

@@ -57,7 +57,7 @@ only is hours CPU / tens of minutes iGPU.
   (e.g. leading/trailing silence token or a throwaway syllable),
   synthesize, trim by forced alignment / energy. Test on
   alfabeto set; expect darkman's letter accuracy to approach
-  gosia's. Ship in kredu `piper_worker.py` + document for
+  gosia's. Ship in the Piper worker (`eovoice synth -pad-short`) + document for
   screen-reader packaging (speech-dispatcher module does the same).
 
 ### Phase 2 — per-voice config sweep (iGPU inference, VM scoring)

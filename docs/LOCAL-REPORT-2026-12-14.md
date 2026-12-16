@@ -18,7 +18,7 @@ Evaluated isolated 28 letter names, letter+word pairs, minimal pairs, and spelli
 | **`eo-mc_speech-medium`** | `63.0%` (`3/28`, `20.4%` CER) | `68.5%` (`1/28`, **`14.3%`**) | **`51.9%` (`8/28`, `15.8%`)** | `81.5%` (`6/28`, `29.1%`) |
 | `eo-jirka-medium` | `74.1%` (`1/28`, `30.6%` CER) | — | `133.3%` (`2/28`, `36.6%`) | — |
 
-- **Zero-ASR wrapper shipped in `kredu-min-sinjorino/tools/tts/piper_worker.py` (`--pad-short` / `"pad_short": true`):** wraps single-clause short inputs (`<= 10` chars, no internal commas) inside `"La vorto estas, , <text>, , kaj tio sufiĉas."` (1 single Piper ONNX call!) and slices strictly between the two widest pure-numpy RMS silence valleys (~100ms latency, zero ASR/librosa dependency).
+- **Zero-ASR wrapper shipped in a private project's Piper worker, now also `eovoice synth -pad-short` (`--pad-short` / `"pad_short": true`):** wraps single-clause short inputs (`<= 10` chars, no internal commas) inside `"La vorto estas, , <text>, , kaj tio sufiĉas."` (1 single Piper ONNX call!) and slices strictly between the two widest pure-numpy RMS silence valleys (~100ms latency, zero ASR/librosa dependency).
 - **By-ear verdict (Joop):** `carrier_energy` on `eo-darkman` was *"much better"* than raw. Enable `"pad_short": true` for `rdh` bases (`darkman`, `mc_speech`); leave `eo-gosia` raw.
 
 ## 3. Phase 2 — 108-Config ASR-Gated Sweep & Chosen Per-Voice Defaults
@@ -46,12 +46,12 @@ python tools/scorecard.py --fonetiko piper:eo-gosia-medium.onnx piper:eo-darkman
 python tools/eval_alfabeto.py --pad-mode carrier_energy piper:eo-darkman-medium.onnx
 ```
 
-## 5. Follow-up on `kredu-alfabeto-pop-eo-v021.mp4` & Hardened `--pad-short`
-- **Hardened `--pad-short` (`kredu-min-sinjorino/tools/tts/piper_worker.py`):**
+## 5. Follow-up on the v0.2.1 alphabet video & Hardened `--pad-short`
+- **Hardened `--pad-short` (Piper worker; same logic in `eovoice synth -pad-short`):**
   - Now triggers **strictly on isolated single-word/single-letter inputs** (no spaces or internal punctuation, `len <= 8`), never on `"A, avo."` or `"Bo. Birdo."`.
   - Added **duration sanity gate** (rejects trims `< max(0.14s, 50% of raw active duration)` or `> 1.4s`) and **15ms cosine fade-in/out** on sliced edges.
   - Regression-tested on `eo-mc_speech`: `A. → 0.18s`, `Bo. → 0.27s`, `Du. → 0.25s`, `A, avo. → 1.25s`, `Bo. Birdo. → 1.73s`, `U, urbo. → 1.27s`.
-- **Two issues diagnosed in `kredu-alfabeto-pop-eo-v021.mp4`:**
+- **Two issues diagnosed in the alphabet video:**
   1. **Letter chains (`"A, bo, co, ĉo, do, e, fo."` & full 28-letter chain):** Piper ran comma-separated 1-syllable names together at ~0.16–0.26s/letter (`4.7s` for all 28 letters!), causing syllable slurring/substitution (`o`/`a`). **Fix:** synthesize chains with periods (`"A. Bo. Co. Ĉo."`) or splice the already-rendered clean single-letter clips with a 200ms beat gap!
   2. **Little onset puffs on isolated bare vowels (`A`, `E`, `U`):** Raw isolated 1-vowel synthesis produces slight initial breath aspiration (`ha`/`he`/`hu`). Hardened `--pad-short` (15ms cosine fade + single-word carrier) removes the onset puff cleanly on `mc_speech`/`darkman`.
 

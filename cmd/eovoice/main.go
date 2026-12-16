@@ -33,11 +33,13 @@ func defaultPaths() (repoRoot, workRoot string) {
 		}
 		cur = next
 	}
+	// Fallback: ~/esperanto-voice-training/{esperanto-voice,tts-work}.
+	home, _ := os.UserHomeDir()
 	if repoRoot == "" {
-		repoRoot = "/home/joop/esperanto-voice-training/esperanto-voice"
+		repoRoot = filepath.Join(home, "esperanto-voice-training", "esperanto-voice")
 	}
 	if workRoot == "" {
-		workRoot = "/home/joop/esperanto-voice-training/tts-work"
+		workRoot = filepath.Join(home, "esperanto-voice-training", "tts-work")
 	}
 	return repoRoot, workRoot
 }

@@ -173,12 +173,12 @@ func TestSECacheRoundtrip(t *testing.T) {
 
 // Integration: native Piper synth through the vendored ORT wrapper.
 // Skips unless a Piper voice + libonnxruntime are findable (env
-// EOVOICE_TEST_PIPER overrides the kredu voices path).
+// EOVOICE_TEST_PIPER overrides ~/.local/share/piper-voices/eo-gosia-medium.onnx).
 func TestNativePiperSynth(t *testing.T) {
 	voice := os.Getenv("EOVOICE_TEST_PIPER")
 	if voice == "" {
-		voice = filepath.Join("..", "..", "..", "kredu-min-sinjorino",
-			"tools", "tts", "piper-voices", "eo-gosia-medium.onnx")
+		home, _ := os.UserHomeDir()
+		voice = filepath.Join(home, ".local", "share", "piper-voices", "eo-gosia-medium.onnx")
 	}
 	if _, err := os.Stat(voice); err != nil {
 		t.Skipf("no test piper voice at %s", voice)

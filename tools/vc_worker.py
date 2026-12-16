@@ -386,8 +386,8 @@ class Worker:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--openvoice-code", default="/home/joop/esperanto-voice-training/tts-work/vc-models/OpenVoice")
-    ap.add_argument("--openvoice-ckpt", default="/home/joop/esperanto-voice-training/tts-work/vc-models/openvoice2")
+    ap.add_argument("--openvoice-code", default=os.path.expanduser("~/esperanto-voice-training/tts-work/vc-models/OpenVoice"))
+    ap.add_argument("--openvoice-ckpt", default=os.path.expanduser("~/esperanto-voice-training/tts-work/vc-models/openvoice2"))
     ap.add_argument("--threads", type=int, default=4)
     args = ap.parse_args()
 

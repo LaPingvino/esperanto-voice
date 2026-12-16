@@ -2,7 +2,7 @@
 # Overnight pipeline, 2026-10-08. Every step logs to overnight.log; a failed
 # step is logged and the pipeline continues with whatever still makes sense.
 set -u
-cd /home/joop/esperanto-kurso-gae/tts-work
+cd "${TTS_WORK:-$HOME/esperanto-kurso-gae/tts-work}"
 V=../esperanto-voice
 DS=$V/dataset
 PY=venv/bin/python
