@@ -219,6 +219,7 @@ import "C"
 
 import (
 	"fmt"
+	"runtime"
 	"unsafe"
 )
 
@@ -312,6 +313,11 @@ func (s *ORTSession) Run(inputs []ORTTensor, outputNames []string) ([]ORTTensor,
 		}
 	}
 	nIn, nOut := len(inputs), len(outputNames)
+	// Input buffers are Go memory whose addresses are stored in C arrays
+	// and read by ORT in a later call: pin them so this is allowed by the
+	// cgo pointer rules and they stay alive until eo_session_run returns.
+	var pinner runtime.Pinner
+	defer pinner.Unpin()
 	inNames := C.eo_alloc_ptrs(C.int(nIn))
 	defer C.free(unsafe.Pointer(inNames))
 	inDatas := C.eo_alloc_ptrs(C.int(nIn))
@@ -351,6 +357,7 @@ func (s *ORTSession) Run(inputs []ORTTensor, outputNames []string) ([]ORTTensor,
 			C.eo_set_int(inTypes, C.int(i), 0)
 			var p unsafe.Pointer
 			if len(in.F32) > 0 {
+				pinner.Pin(&in.F32[0])
 				p = unsafe.Pointer(&in.F32[0])
 			}
 			C.eo_set_ptr(inDatas, C.int(i), p)
@@ -358,6 +365,7 @@ func (s *ORTSession) Run(inputs []ORTTensor, outputNames []string) ([]ORTTensor,
 			C.eo_set_int(inTypes, C.int(i), 1)
 			var p unsafe.Pointer
 			if len(in.I64) > 0 {
+				pinner.Pin(&in.I64[0])
 				p = unsafe.Pointer(&in.I64[0])
 			}
 			C.eo_set_ptr(inDatas, C.int(i), p)
