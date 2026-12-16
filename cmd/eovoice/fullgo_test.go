@@ -183,6 +183,16 @@ func TestDistillPrep(t *testing.T) {
 	if len(plan.Warnings) == 0 {
 		t.Fatal("20s of audio should warn below min minutes")
 	}
+	// -exec with the default (no-trainer) template must not claim it ran.
+	plan, err = RunDistill(DistillOptions{
+		DatasetDir: ds, OutDir: filepath.Join(dir, "distill-exec"), Name: "test-eo", Exec: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Executed {
+		t.Fatal("default template must not mark the plan executed")
+	}
 	for _, f := range []string{"train.txt", "val.txt", "distill-plan.json"} {
 		if _, err := os.Stat(filepath.Join(dir, "distill", f)); err != nil {
 			t.Fatal(err)

@@ -15,7 +15,7 @@ async function loadORT() {
     await new Promise((res, rej) => { s.onload = res; s.onerror = () => rej(new Error('onnxruntime-web ne ŝargiĝis')); });
     ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
     ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 1);
-  })();
+  })().catch(e => { ortReady = null; throw e; });  // let the next click retry
   return ortReady;
 }
 

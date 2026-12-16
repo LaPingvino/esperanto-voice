@@ -268,7 +268,9 @@ func RunDistill(opts DistillOptions) (DistillPlan, error) {
 	}
 	fmt.Printf("  plan: %s\n  train cmd:\n%s\n", planPath, indentLines(plan.RenderedCmd, "    "))
 
-	if opts.Exec {
+	if opts.Exec && opts.TrainCmd == defaultTrainCmdTemplate {
+		fmt.Println("  -exec skipped: no trainer configured (pass -train-cmd); executed stays false")
+	} else if opts.Exec {
 		cmd := exec.Command("sh", "-c", plan.RenderedCmd)
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 		if err := cmd.Run(); err != nil {
