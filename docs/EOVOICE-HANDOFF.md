@@ -27,7 +27,7 @@ Auditing each source language's *actual* espeak-ng output (rather than Piper's s
 | Voice | License | Fix | Before | After |
 |---|---|---|---|---|
 | `de_DE-thorsten_emotional` (M, **8 emotions**) | **CC0** (`rdh`) | `o/i/u → oː/iː/uː`, `e→ɛ` | `5.5% CER / 15.5% PER / 13/16` | **`3.9% CER / 11.9% PER / 15/16`**, `r+i 1.4%` |
-| `nl_BE-nathalie` (F) | **CC0** | `a/o → aː/oː`, `e→ɛ` | `6.0% CER / 18.8% PER / 11/16` | **`4.2% CER / 10.7% PER / 15/16`**, `+3.07 dB` |
+| `nl_BE-nathalie` (F) | CC BY 4.0 (`hifi_tts_92`) | `a/o → aː/oː`, `e→ɛ` | `6.0% CER / 18.8% PER / 11/16` | **`4.2% CER / 10.7% PER / 15/16`**, `+3.07 dB` |
 | `sl_SI-artur` (M) | CC BY 4.0 | `e/o → ɛ/ɔ` | `6.0% CER / 8.5% PER / 13/16` | **`4.1% CER / 7.4% PER / 15/16`**, `0.0% r+i` |
 | `ca_ES-upc_ona` (F) | CC-BY-SA | `v→β`, `e/o → ɛ/ɔ` | `5.3% CER / 13.2% PER / 12/16` | **`4.7% CER / 13.5% PER / 15/16`**, `\|dF0\| 0.222` |
 | `uk_UA-mykyta-high` (M, `11.58 st`) | Apache 2.0 | `t→[t,0,̪]` + `ts`/`tʃ` clusters, `e→ɛ` | `6.9% CER`, `t`-gauntlet `7.6%` (`t` dropped) | **`6.0% CER / 13/16`**, `t`-gauntlet **`2.5%`** |
@@ -40,7 +40,7 @@ Running `eovoice batch` on our worst zero-shot Piper voices + a self-distillatio
 |---|---|---|---|
 | `it_IT-paola` (Italian F) | **CC0** | `7.9% CER / 17.2% PER / 12/16` | **`4.7% CER / 11.2% PER / 16/16 / +5.63 dB / 30:0 r`** |
 | `el_GR-rapunzelina` (Greek F) | **CC0** | `21.8% CER / 28.2% PER / 4/16` | **`4.6% CER / 12.1% PER / 14/16 / +2.20 dB / 32:0 r`** |
-| `pl_PL-gosia` upgraded (Polish F) | **CC0** | `r+i` softened at `ls=1.16` | **`4.5% CER / 9.6% PER / 14/16 / +4.31 dB / 32:0 r`** |
+| `pl_PL-gosia` upgraded (Polish F) | CC BY 4.0 (`hifi_tts_92`) | `r+i` softened at `ls=1.16` | **`4.5% CER / 9.6% PER / 14/16 / +4.31 dB / 32:0 r`** |
 | `fi_FI-harri` (Finnish M) | **CC0** | `10.2% CER / 16.7% PER / 8/16` | **`5.4% CER / 14.4% PER / 32:0 r`** |
 | `ru_RU-dmitri` (Russian M) | **CC0** | `21.8% CER / 36.1% PER / 6/16` | **`5.7% CER / 12.1% PER / 11/16 / +0.76 dB / 32:1 r`** |
 

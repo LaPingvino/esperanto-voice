@@ -75,7 +75,7 @@ to pass, and listening decides between voices that pass it.
 | Piper fine-tuned on 4.9 min of *Karlo* (`v0.1`, 3 h CPU) | 6.4% | 17.8% | 12–14/16 |
 | **CC0 Polish `pl_PL-darkman-medium` + `make_eo_config.py` (zero training)** | **3.1%** | **10.5%** | **15–16/16** |
 | **CC0 Polish `pl_PL-mc_speech-medium` + `make_eo_config.py` (zero training)** | **2.7%** | **8.2%** | **16/16** |
-| **CC0 Polish `pl_PL-gosia-medium` + `make_eo_config.py` (zero training)** | **1.9%** | **8.4%** | **16/16** |
+| **CC BY 4.0 Polish `pl_PL-gosia-medium` + `make_eo_config.py` (zero training)** | **1.9%** | **8.4%** | **16/16** |
 
 See [docs/ZERO-SHOT-CC0.md](docs/ZERO-SHOT-CC0.md) for the full 9-axis benchmark
 and the 5-human Esperanto calibration band.
@@ -85,13 +85,17 @@ Typical espeak failures: *Esperanto* heard as "espemanco", *ĵaŭde* as
 
 ## Status
 
-Active (December 2026). Zero-training config adaptation of OHF-Voice's CC0
-Slavic / `rdh`-based Piper voices now hits 1.9%–3.5% CER (16/16 passed) with
+Active (December 2026). Zero-training config adaptation of OHF-Voice's
+Slavic / `rdh`- and `hifi_tts_92`-based Piper voices now hits 1.9%–3.5% CER (16/16 passed) with
 pure alveolar `r`, native `h`/`ĥ`/`ĵ`/`ŝ`/affricates, and stock Piper
 compatibility. Next focus: improving sentence intonation/vigor and integrating
-the CC0 cast into a rewritten Esperanto movie pipeline.
+the cast into a rewritten Esperanto movie pipeline.
 
 ## License
 
 Code: MIT. Test sentences and documentation: CC0. Trained voices will carry
 the licenses of their inputs (see `docs/SOURCES.md`) — the aim is CC BY 4.0.
+
+Adapted voices keep the licence of their upstream weights: `rdh`-based voices
+(Darkman, MC Speech, Thorsten, Mihai, Imre) are CC0; Mykyta is Apache-2.0;
+Kasandra and Artur are CC BY 4.0. Gosia, Jirka and Nathalie are CC BY 4.0: fine-tuned by OHF-Voice from the Piper `hifi_tts_92` base model, trained on Hi-Fi TTS (Bakhturina et al., 2021; [OpenSLR 109](https://www.openslr.org/109/), CC BY 4.0), reader 92 (Cori Samuel, LibriVox).

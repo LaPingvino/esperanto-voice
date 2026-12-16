@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Adapt a CC0 European Piper voice config (.onnx.json) to speak Esperanto
+"""Adapt a European Piper voice config (.onnx.json) to speak Esperanto
 with zero training and zero weight edits.
 
-OHF-Voice's CC0 voices fine-tuned from Flemish `rdh` (nl_BE, CC0) or
-`hifi_tts_92` into Slavic/phonetic European languages already contain
+OHF-Voice's voices fine-tuned from Flemish `rdh` (nl_BE, CC0) or
+`hifi_tts_92` (Hi-Fi TTS, CC BY 4.0) into Slavic/phonetic European languages already contain
 Esperanto's vowels, alveolar r, affricates, h, and ĥ (x). Switching espeak
 to `eo`, aliasing the handful of IPA symbol spelling differences, and
 dropping espeak's inserted `iʲ` hiatus glide yields 1.9%–3.5% CER voices
@@ -52,7 +52,7 @@ VOICE_DEFAULTS = {
     "kasandra":  (0.25, 1.22, 0.80),  # 3.7% CER, 7.4% PER, 16/16, 9.23st, +4.63 dB, 0.0% r+i (CC BY 4.0)
     "artur":     (0.30, 1.10, 0.80),  # 4.1% CER, 7.4% PER, 15/16, 35:0 r, 0.0% r+i (CC BY 4.0)
     "thorsten":  (0.30, 1.12, 0.80),  # 3.9% CER, 11.9% PER, 15/16, 8 emotions (spk 0-7), CC0 rdh base
-    "nathalie":  (0.30, 1.12, 0.80),  # 4.2% CER, 10.7% PER, 15/16, +3.07 dB, 29:0 r, 1.4% r+i (CC0)
+    "nathalie":  (0.30, 1.12, 0.80),  # 4.2% CER, 10.7% PER, 15/16, +3.07 dB, 29:0 r, 1.4% r+i (CC BY 4.0, hifi_tts_92 base)
     "upc_ona":   (0.30, 1.12, 0.80),  # 4.7% CER, 13.5% PER, 15/16, 8.62st, 0.222 |dF0| (CC-BY-SA)
     "mykyta":    (0.30, 1.10, 0.80),  # 6.0% CER, 12.2% PER, 13/16, 11.58st vigor, dental t fixed (Apache 2.0)
 }

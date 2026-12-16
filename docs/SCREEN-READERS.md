@@ -1,6 +1,6 @@
-# Using the CC0 Esperanto Piper Voices in Screen Readers & Apps
+# Using the Esperanto Piper Voices in Screen Readers & Apps
 
-All four voices in the **`v0.2.1`** release ([releases/tag/v0.2.1](https://github.com/LaPingvino/esperanto-voice/releases/tag/v0.2.1)) are **100% CC0 1.0** and work drop-in with stock `piper` / `piper-tts` (zero custom code or runtime patches required).
+All four voices in the **`v0.2.1`** release ([releases/tag/v0.2.1](https://github.com/LaPingvino/esperanto-voice/releases/tag/v0.2.1)) are freely licensed and work drop-in with stock `piper` / `piper-tts` (zero custom code or runtime patches required). Darkman and MC Speech are **CC0 1.0** (`rdh` base). Gosia and Jirka are CC BY 4.0: fine-tuned by OHF-Voice from the Piper `hifi_tts_92` base model, trained on Hi-Fi TTS (Bakhturina et al., 2021; [OpenSLR 109](https://www.openslr.org/109/), CC BY 4.0), reader 92 (Cori Samuel, LibriVox).
 
 ## Which voice should I pick?
 
@@ -63,9 +63,9 @@ Drop `eo-gosia-medium.onnx` and `eo-gosia-medium.onnx.json` into your Wyoming-Pi
 
 ## 4. Upstream `piper-voices` (`eo`) Packaging Checklist
 
-The Esperanto (`eo` / `eo_EO`) slot in `rhasspy/piper-voices` / OHF-Voice is currently empty. Because `eo-gosia-medium` and `eo-mc_speech-medium` are pure JSON adaptations of upstream CC0 voices (zero weight edits), upstream packaging options are:
+The Esperanto (`eo` / `eo_EO`) slot in `rhasspy/piper-voices` / OHF-Voice is currently empty. Because `eo-gosia-medium` and `eo-mc_speech-medium` are pure JSON adaptations of upstream voices (CC BY 4.0 and CC0) (zero weight edits), upstream packaging options are:
 
-- [x] **License purity verified:** 100% CC0 1.0 upstream weights (`pl_PL-gosia-medium` from `hifi_tts_92`, `pl_PL-mc_speech-medium` & `pl_PL-darkman-medium` from Flemish `rdh` — zero `lessac` / CC-BY-NC lineage).
+- [x] **License lineage checked:** `pl_PL-mc_speech-medium` & `pl_PL-darkman-medium` are CC0 (Flemish `rdh` base); `pl_PL-gosia-medium` is CC BY 4.0 via the `hifi_tts_92` base (Hi-Fi TTS, OpenSLR 109) — zero `lessac` / CC-BY-NC lineage.
 - [x] **9-axis human-calibrated benchmark + 66-line alphabet gate:** documented in `docs/ZERO-SHOT-CC0.md` and `docs/LOCAL-REPORT-2026-12-14.md`.
 - [x] **Reproducible build recipe:** 1-command generation from upstream JSON via `tools/make_eo_config.py`.
 - [x] **Public release pack + `MODEL_CARD.md` + audio sample:** live at `v0.2.1`.

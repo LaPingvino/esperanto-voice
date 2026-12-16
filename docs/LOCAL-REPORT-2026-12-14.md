@@ -23,7 +23,7 @@ Evaluated isolated 28 letter names, letter+word pairs, minimal pairs, and spelli
 
 ## 3. Phase 2 — 108-Config ASR-Gated Sweep & Chosen Per-Voice Defaults
 
-Swept `noise_scale ∈ {0.20, 0.35, 0.50} × noise_w ∈ {0.60, 0.80, 1.00} × 3 length_scales` across all 4 CC0 voices (scored with 9-axis `scorecard.py` + alphabet/minimal-pair probes). Winners baked into `tools/make_eo_config.py` and released in **`v0.2.1`**:
+Swept `noise_scale ∈ {0.20, 0.35, 0.50} × noise_w ∈ {0.60, 0.80, 1.00} × 3 length_scales` across all 4 v0.2.1 voices (2 CC0, 2 CC BY 4.0) (scored with 9-axis `scorecard.py` + alphabet/minimal-pair probes). Winners baked into `tools/make_eo_config.py` and released in **`v0.2.1`**:
 
 | Voice | Baked `(ns, ls, nw)` | CER | PER | Pass | `F0 90-10` | `\|dF0\|` | Speed | `nPVI` | `Clr dB` | `r/ɾ:ɹ` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|

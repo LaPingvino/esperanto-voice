@@ -1,14 +1,14 @@
-# Zero-training CC0 Esperanto voices from Slavic / `rdh` Piper bases
+# Zero-training Esperanto voices from Slavic / `rdh` Piper bases (CC0 and CC BY 4.0)
 
-In December 2026, evaluating OHF-Voice's retrained CC0 European Piper voices
-(fine-tuned from the CC0 Flemish `rdh` base or `hifi_tts_92` instead of
-`lessac`) showed that **Polish, Czech, Romanian, and Hungarian CC0 voices
+In December 2026, evaluating OHF-Voice's retrained European Piper voices
+(fine-tuned from the CC0 Flemish `rdh` base or the CC BY 4.0 `hifi_tts_92`
+base instead of `lessac`) showed that **Polish, Czech, Romanian, and Hungarian voices
 already contain Esperanto's full phoneme inventory** — pure five vowels,
 alveolar `r`, `h`, `ĥ` (`x`), `ĵ` (`ʒ`), `ŝ` (`ʃ`), and affricates — and Polish
 even shares Esperanto's fixed penultimate stress.
 
 With a 5-line JSON config edit (`tools/make_eo_config.py`, zero training and
-zero weight changes), several 100% CC0 voices beat both `espeak-ng` and our
+zero weight changes), several freely licensed voices beat both `espeak-ng` and our
 earlier fine-tuned English-base Esperanto models on CER, PER, clarity, and
 alveolar `r` purity.
 
@@ -28,9 +28,9 @@ Scherping Larsson, TEJO Roterdamo volunteers, J. D. Zero reading *Oz*, and
 | EO-ASR confidence | `≥ 0.975` | slurred or foreign-prosody output |
 | Alveolar `r` (`r/ɾ : ɹ/ɚ`) | `119 : 1` (99.2% alveolar) | English `ɹ` bleed |
 
-## Zero-training CC0 benchmark (`tools/scorecard.py`)
+## Zero-training benchmark (`tools/scorecard.py`)
 
-| voice (all CC0, no `lessac`) | base | CER | PER | passed | F0 90–10 | speed | clarity | `r/ɾ : ɹ` | ear notes |
+| voice (`rdh` = CC0, `hifi` = CC BY 4.0; no `lessac`) | base | CER | PER | passed | F0 90–10 | speed | clarity | `r/ɾ : ɹ` | ear notes |
 |---|---|---:|---:|---:|---:|---:|---:|---|---|
 | `pl_PL-gosia-medium` (F) | `hifi` | **1.9%** | **8.4%** | **16/16** | 7.45 st | 5.90 s | **+8.16 dB** | `32 : 0` | 0.0% CER on `c/ĉ/ĝ/sc`, hiatus, doubles; clean `h` vs `ĥ` |
 | `pl_PL-mc_speech-medium` (M) | `rdh` | **2.7%** | **8.2%** | **16/16** | 5.22 st | 6.53 s | -0.19 dB | `32 : 0` | very clear; 0.0% on `h` words & hiatus |
@@ -46,7 +46,7 @@ Compare with earlier baselines:
 ## Reproduce in 2 commands
 
 ```sh
-# 1. Download a CC0 voice from rhasspy/piper-voices, e.g. pl_PL-darkman-medium
+# 1. Download a voice from rhasspy/piper-voices, e.g. pl_PL-darkman-medium
 python -m piper_tts.download_voices pl_PL-darkman-medium
 
 # 2. Generate the Esperanto config (zero training) and score it
@@ -57,7 +57,7 @@ python tools/scorecard.py --fonetiko piper:pl_PL-darkman-eo.onnx
 
 ## Practical inference notes & retraining findings
 
-* **Syllable-timed rhythm out of the box:** All 6 CC0 Slavic/`rdh` voices land
+* **Syllable-timed rhythm out of the box:** All 6 Slavic/`rdh`/`hifi` voices land
   dead-center inside fluent human Esperanto's syllable-beat `nPVI` (`35.1–39.0`
   vs. human `34.7–42.3`), and Polish voices match Esperanto's flat 5-vowel
   duration balance (`str/unstr = 1.06–1.09×` vs. human Oz `1.10×`, vowel CV
@@ -98,5 +98,5 @@ These voices nail intelligibility, clarity, alveolar `r`, syllable-timed rhythm,
 and phonemic accuracy, and work immediately with stock Piper — their remaining
 weakness is **sentence intonation / acting vigor** (`F0 90–10` around `5–8.6 st`
 vs. `10–16 st` in natural human Esperanto, giving an "amateur actor" read in
-dialogue). Starting any future intonation polish from these `1.9%–3.1%` CER CC0
+dialogue). Starting any future intonation polish from these `1.9%–3.1%` CER
 bases is far closer to the finish line than starting from English (`45.5%` CER).

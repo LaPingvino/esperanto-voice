@@ -17,7 +17,7 @@ Source: `docs/ZERO-SHOT-CC0.md` scorecard, 5-human calibration.
 
 ## Diagnosis
 
-1. **Accuracy is solved enough; intonation is not.** All CC0 bases
+1. **Accuracy is solved enough; intonation is not.** All zero-training bases
    sit at 5–8.6 st F0 swing vs 10–16 st human. Focus effort there,
    not on more phoneme surgery.
 2. **Alphabet = worst case.** Letter names are 1-word/short

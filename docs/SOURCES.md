@@ -15,7 +15,7 @@ whether it can go into a freely licensed voice.
 | [cpierse/wav2vec2-large-xlsr-53-esperanto](https://huggingface.co/cpierse/wav2vec2-large-xlsr-53-esperanto) | Apache-2.0 | alignment and evaluation ASR |
 | [facebook/wav2vec2-lv-60-espeak-cv-ft](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft) | Apache-2.0 | phoneme error rate (PER) & `r` realization audit |
 | [jonatasgrosman/wav2vec2-large-xlsr-53-dutch](https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-dutch) | Apache-2.0 | automatic `h` vs `ĥ` (`g`/`ch`) ear judge |
-| OHF-Voice CC0 Slavic/European Piper voices (`pl_PL-darkman`, `pl_PL-mc_speech`, `pl_PL-gosia`, `cs_CZ-jirka`, `ro_RO-mihai`, `hu_HU-imre`) via [`rhasspy/piper-voices`](https://huggingface.co/rhasspy/piper-voices) | CC0 (retrained on `rdh` nl_BE CC0 or `hifi_tts_92` CC BY 4.0, no `lessac`) | zero-training Esperanto voices via `tools/make_eo_config.py` |
+| OHF-Voice Slavic/European Piper voices (`pl_PL-darkman`, `pl_PL-mc_speech`, `pl_PL-gosia`, `cs_CZ-jirka`, `ro_RO-mihai`, `hu_HU-imre`) via [`rhasspy/piper-voices`](https://huggingface.co/rhasspy/piper-voices) | CC0 for the `rdh` (nl_BE, CC0) fine-tunes (darkman, mc_speech, mihai, imre); CC BY 4.0 for the `hifi_tts_92` fine-tunes (gosia, jirka) — Hi-Fi TTS, OpenSLR 109, reader 92 Cori Samuel; no `lessac` | zero-training Esperanto voices via `tools/make_eo_config.py` |
 
 ### LibriVox Esperanto recordings
 
